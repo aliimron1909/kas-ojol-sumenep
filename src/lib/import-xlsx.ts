@@ -40,6 +40,10 @@ function parseMonthHeader(value: unknown): { year: number; month: number } | nul
   return null;
 }
 
+export function isSummaryRow(value: unknown): boolean {
+  return typeof value === "string" && /^\s*(jumlah|total)\b/i.test(value);
+}
+
 /** Logika murni: ubah baris-baris sheet menjadi daftar anggota dan pembayaran. */
 export function buildImport(rows: unknown[][]): ImportResult {
   const header = rows[MONTH_HEADER_ROW_INDEX] ?? [];
@@ -57,6 +61,8 @@ export function buildImport(rows: unknown[][]): ImportResult {
     const row = rows[r] ?? [];
     const nama = cleanName(row[1]);
     if (!nama) continue;
+    // Lewati baris ringkasan ("JUMLAH TOTAL"). Di Excel sel A:B digabung, jadi nama ikut terbaca.
+    if (isSummaryRow(row[0]) || isSummaryRow(nama)) continue;
 
     const rawNo = Number(row[0]);
     const nomorUrut = Number.isInteger(rawNo) && rawNo > 0 ? rawNo : r - FIRST_DATA_ROW_INDEX + 1;

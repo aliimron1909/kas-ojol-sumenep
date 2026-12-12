@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { and, inArray, like, ilike } from "drizzle-orm";
 import { getDb, schema } from "../src/db/client";
 import { importTrxCode, parseKasWorkbook } from "../src/lib/import-xlsx";
 import { hashPassword } from "../src/lib/password";
@@ -24,6 +25,26 @@ async function main() {
       .insert(schema.users)
       .values({ name: acc.name, username: acc.username, role: acc.role, passwordHash: await hashPassword(plain) })
       .onConflictDoNothing();
+  }
+
+  // Pembersihan: baris "JUMLAH TOTAL" sempat terimpor sebagai anggota. Hapus beserta iuran impornya.
+  const junk = await db
+    .select({ id: schema.members.id })
+    .from(schema.members)
+    .where(ilike(schema.members.nama, "jumlah%"));
+  if (junk.length) {
+    const junkIds = junk.map((j) => j.id);
+    await db
+      .delete(schema.monthlyPayments)
+      .where(and(inArray(schema.monthlyPayments.memberId, junkIds), like(schema.monthlyPayments.trxCode, "IMP-%")));
+    const left = await db
+      .select({ memberId: schema.monthlyPayments.memberId })
+      .from(schema.monthlyPayments)
+      .where(inArray(schema.monthlyPayments.memberId, junkIds));
+    const keep = new Set(left.map((l) => l.memberId));
+    const removable = junkIds.filter((id) => !keep.has(id));
+    if (removable.length) await db.delete(schema.members).where(inArray(schema.members.id, removable));
+    console.log(`Dibersihkan: ${removable.length} baris ringkasan salah impor`);
   }
 
   const base64 = (process.env.SEED_XLSX_BASE64 ?? "").replace(/\s/g, "");
