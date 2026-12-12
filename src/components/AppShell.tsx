@@ -7,6 +7,8 @@ const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas
 const NAV = [
   { key: "dashboard", href: "/", label: "Dashboard" },
   { key: "anggota", href: "/anggota", label: "Anggota" },
+  { key: "riwayat", href: "/riwayat", label: "Riwayat" },
+  { key: "audit", href: "/audit", label: "Audit" },
   { key: "akun", href: "/ubah-password", label: "Akun" },
 ] as const;
 
