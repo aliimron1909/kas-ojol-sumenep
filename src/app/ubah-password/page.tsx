@@ -1,0 +1,24 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSession } from "../../lib/auth";
+import PasswordForm from "./password-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function ChangePasswordPage() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4">
+      <div className="text-center">
+        <h1 className="text-xl font-bold">Ubah Password</h1>
+        <p className="mt-1 text-sm opacity-70">Akun: {session.username}</p>
+      </div>
+      <PasswordForm />
+      <Link href="/" className="text-center text-sm underline">
+        Kembali
+      </Link>
+    </main>
+  );
+}

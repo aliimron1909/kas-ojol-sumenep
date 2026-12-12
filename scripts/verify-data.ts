@@ -4,6 +4,10 @@ import ExcelJS from "exceljs";
 import { formatRupiah, normalizeWhatsapp } from "../src/lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
 import { buildImport, cleanName, importTrxCode, parseKasWorkbook } from "../src/lib/import-xlsx";
+import { signToken, verifyToken } from "../src/lib/session-token";
+import { ForbiddenError, assertCanMutate, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
+import { createRateLimiter } from "../src/lib/rate-limit";
+import { hashPassword, normalizeUsername, validateNewPassword, verifyPassword } from "../src/lib/password";
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -98,6 +102,72 @@ async function main() {
     const irul = r.payments.find((p) => p.nomorUrut === 3);
     assert.deepEqual(irul, { nomorUrut: 3, year: 2026, month: 1, amount: 50000 });
     assert.equal(r.payments.find((p) => p.nomorUrut === 2 && p.month === 2), undefined);
+  });
+
+  const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
+  const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
+
+  await check("token sesi: tanda tangan benar diterima", () => {
+    const token = signToken(user, secret, 1000, 5000);
+    const payload = verifyToken(token, secret, 2000);
+    assert.equal(payload?.uid, 1);
+    assert.equal(payload?.role, "bendahara");
+  });
+
+  await check("token sesi: kedaluwarsa, rahasia salah, dan dirusak ditolak", () => {
+    const token = signToken(user, secret, 1000, 5000);
+    assert.equal(verifyToken(token, secret, 6000), null);
+    assert.equal(verifyToken(token, "rahasia-lain-yang-juga-panjang-sekali-ya", 2000), null);
+    const [body, sig] = token.split(".");
+    const forged = Buffer.from(JSON.stringify({ ...user, role: "bendahara", uid: 2, exp: 99999 })).toString("base64url");
+    assert.equal(verifyToken(`${forged}.${sig}`, secret, 2000), null);
+    assert.equal(verifyToken(`${body}.`, secret, 2000), null);
+    assert.equal(verifyToken("bukan-token", secret, 2000), null);
+  });
+
+  await check("hak akses: hanya bendahara boleh mengubah data", () => {
+    assert.equal(canMutate("bendahara"), true);
+    assert.equal(canMutate("ketua"), false);
+    assert.equal(canMutate("pengawas"), false);
+    assert.equal(canMutate(null), false);
+    assert.equal(guardMutation("bendahara"), 200);
+    assert.equal(guardMutation("ketua"), 403);
+    assert.equal(guardMutation("pengawas"), 403);
+    assert.equal(guardMutation(null), 401);
+  });
+
+  await check("penjaga melempar galat 403 dan respons HTTP 403 untuk non-bendahara", async () => {
+    assert.doesNotThrow(() => assertCanMutate("bendahara"));
+    assert.throws(() => assertCanMutate("ketua"), (e: unknown) => e instanceof ForbiddenError && e.status === 403);
+    let caught: unknown = null;
+    try {
+      assertCanMutate("pengawas");
+    } catch (e) {
+      caught = e;
+    }
+    assert.equal(errorToResponse(caught).status, 403);
+  });
+
+  await check("pembatas login: percobaan ke-6 diblokir lalu pulih", () => {
+    const limiter = createRateLimiter(5, 1000);
+    for (let i = 0; i < 5; i += 1) assert.equal(limiter.check("a", 100 + i).allowed, true);
+    assert.equal(limiter.check("a", 200).allowed, false);
+    assert.equal(limiter.check("b", 200).allowed, true);
+    assert.equal(limiter.check("a", 1200).allowed, true);
+    limiter.reset("a");
+    assert.equal(limiter.check("a", 1201).allowed, true);
+  });
+
+  await check("kata sandi: hash, verifikasi, dan aturan kata sandi baru", async () => {
+    assert.equal(normalizeUsername("  Bendahara_Sumenep "), "bendahara_sumenep");
+    const h = await hashPassword("rahasia123");
+    assert.notEqual(h, "rahasia123");
+    assert.equal(await verifyPassword("rahasia123", h), true);
+    assert.equal(await verifyPassword("salah", h), false);
+    assert.notEqual(validateNewPassword("lama", "pendek", "pendek"), null);
+    assert.notEqual(validateNewPassword("lama", "panjangbaru1", "beda"), null);
+    assert.notEqual(validateNewPassword("sama12345", "sama12345", "sama12345"), null);
+    assert.equal(validateNewPassword("lama", "panjangbaru1", "panjangbaru1"), null);
   });
 
   const realPath = "data/Kas Ojol Sumenep.xlsx";
