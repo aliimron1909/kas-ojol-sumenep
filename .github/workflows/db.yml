@@ -1,0 +1,49 @@
+name: Database (tabel dan seed)
+
+# Jalankan manual dari tab Actions di cabang main.
+# Butuh GitHub Secrets: DATABASE_URL dan SEED_XLSX_BASE64.
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Isi data awal anggota dan iuran (aman diulang)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  db:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SEED_XLSX_BASE64: ${{ secrets.SEED_XLSX_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Periksa Secrets
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret DATABASE_URL belum diisi"
+            exit 1
+          fi
+          if [ "${{ inputs.seed }}" = "true" ] && [ -z "$SEED_XLSX_BASE64" ]; then
+            echo "::error::Secret SEED_XLSX_BASE64 belum diisi"
+            exit 1
+          fi
+
+      - name: Buat tabel di Neon
+        run: npm run db:push
+
+      - name: Isi data awal
+        if: ${{ inputs.seed }}
+        run: npm run db:seed
