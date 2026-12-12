@@ -5,16 +5,51 @@
 :root {
   --bg: #eef7f3;
   --fg: #0f2a22;
+  --card: rgba(255, 255, 255, 0.75);
+  --border: rgba(15, 42, 34, 0.15);
+  --accent: #0f8a5f;
+  --accent-fg: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0a1a15;
     --fg: #e6f4ee;
+    --card: rgba(255, 255, 255, 0.06);
+    --border: rgba(230, 244, 238, 0.18);
+    --accent: #2bb381;
+    --accent-fg: #04140e;
   }
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
+}
+
+@layer components {
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .field {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    color: inherit;
+  }
+  .btn {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-radius: 0.75rem;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+  }
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { getDb, schema } from "../src/db/client";
 import { importTrxCode, parseKasWorkbook } from "../src/lib/import-xlsx";
+import { hashPassword } from "../src/lib/password";
 
 // Seed idempoten: boleh dijalankan berulang kali, data yang sudah ada tidak diubah
 // dan tidak diduplikasi.
@@ -44,6 +45,24 @@ async function main() {
     await db
       .insert(schema.monthlyPayments)
       .values(rows.slice(i, i + 200))
+      .onConflictDoNothing();
+  }
+
+  // Akun awal. Hanya dibuat bila belum ada, jadi kata sandi yang sudah diganti tidak tertimpa.
+  const accounts = [
+    { name: "Bendahara Sumenep", username: "bendahara_sumenep", role: "bendahara" as const, env: "SEED_PASSWORD_BENDAHARA" },
+    { name: "Ketua Sumenep", username: "ketua_sumenep", role: "ketua" as const, env: "SEED_PASSWORD_KETUA" },
+    { name: "Pengawas Sumenep", username: "pengawas_sumenep", role: "pengawas" as const, env: "SEED_PASSWORD_PENGAWAS" },
+  ];
+  for (const acc of accounts) {
+    const plain = process.env[acc.env] ?? "";
+    if (plain.length < 8) {
+      console.warn(`Lewati akun ${acc.username}: ${acc.env} belum diisi (minimal 8 karakter)`);
+      continue;
+    }
+    await db
+      .insert(schema.users)
+      .values({ name: acc.name, username: acc.username, role: acc.role, passwordHash: await hashPassword(plain) })
       .onConflictDoNothing();
   }
 
