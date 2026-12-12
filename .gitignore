@@ -1,0 +1,21 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# Rahasia: jangan pernah di-commit
+.env*
+!.env.example
+*.jks
+*.keystore
+keystore*
+
+# Proyek Android dibuat hanya di CI
+android-native/
+
+.vercel
+.DS_Store
+
+# Data anggota (nama orang) jangan masuk repo publik
+data/*.xlsx
