@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import ExcelJS from "exceljs";
 import { formatRupiah, normalizeWhatsapp } from "../src/lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
-import { buildImport, cleanName, importTrxCode, parseKasWorkbook } from "../src/lib/import-xlsx";
+import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook } from "../src/lib/import-xlsx";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import { createRateLimiter } from "../src/lib/rate-limit";
@@ -44,7 +44,8 @@ async function makeSampleWorkbook(): Promise<Buffer> {
   ws.addRow([3, "Irul DPR", 50000]);
   ws.addRow([4, null, 5000]);
   ws.addRow([5, "Belum Bayar"]);
-  ws.addRow(["JUMLAH TOTAL", null, 65000]);
+  ws.addRow(["JUMLAH TOTAL", null, 20000, 5000, 5000, 5000]);
+  ws.mergeCells("A8:B8"); // seperti berkas asli: A:B digabung sehingga kolom nama ikut terbaca
   const out = await wb.xlsx.writeBuffer();
   return Buffer.from(out as ArrayBuffer);
 }
@@ -99,6 +100,22 @@ async function main() {
     assert.equal(r.payments.length, 3);
     assert.equal(r.totalAmount, 15000);
     assert.deepEqual(r.payments[0], { nomorUrut: 1, year: 2026, month: 1, amount: 5000 });
+  });
+
+  await check("buildImport melewati baris JUMLAH TOTAL", () => {
+    assert.equal(isSummaryRow("JUMLAH TOTAL"), true);
+    assert.equal(isSummaryRow("Jumlah"), true);
+    assert.equal(isSummaryRow("Totalianto"), false);
+    const rows: unknown[][] = [
+      [],
+      [null, null, "2026-01-01"],
+      [1, "Achmad", 5000],
+      ["JUMLAH TOTAL", "JUMLAH TOTAL", 5000],
+      [101, "JUMLAH TOTAL", 5000],
+    ];
+    const r = buildImport(rows);
+    assert.equal(r.members.length, 1);
+    assert.equal(r.totalAmount, 5000);
   });
 
   await check("buildImport menolak nomor urut ganda", () => {
