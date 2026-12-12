@@ -6,6 +6,17 @@ import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
 import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook } from "../src/lib/import-xlsx";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
+import {
+  baseTrxCode,
+  buildReceiptText,
+  formatDateId,
+  generateTrxCode,
+  monthsLabel,
+  rowTrxCode,
+  validatePaymentInput,
+  waLink,
+  TRX_PATTERN,
+} from "../src/lib/receipt";
 import { createRateLimiter } from "../src/lib/rate-limit";
 import {
   buildMatrix,
@@ -223,6 +234,80 @@ async function main() {
     assert.equal(validateMemberInput({ nama: "B", whatsapp: "", platform: "gojek" }).ok, false);
     assert.equal(validateMemberInput({ nama: "Budi", whatsapp: "123", platform: "gojek" }).ok, false);
     assert.equal(validateMemberInput({ nama: "Budi", whatsapp: "", platform: "ojek" }).ok, false);
+  });
+
+  await check("kode transaksi: format, unik per baris, dan kode dasar", () => {
+    const code = generateTrxCode(new Date(Date.UTC(2026, 11, 13, 2, 0)), () => 0);
+    assert.equal(code, "TRX-20261213-AAAAA");
+    assert.equal(TRX_PATTERN.test(generateTrxCode(new Date())), true);
+    assert.equal(rowTrxCode(code, 0, 1), code);
+    assert.equal(rowTrxCode(code, 1, 3), "TRX-20261213-AAAAA-2");
+    assert.equal(baseTrxCode("TRX-20261213-AAAAA-2"), code);
+    assert.equal(formatDateId(new Date(Date.UTC(2026, 11, 31, 18, 0))), "1 Januari 2027");
+  });
+
+  await check("monthsLabel merangkum bulan yang dibayar", () => {
+    assert.equal(monthsLabel(2026, [3]), "Maret 2026");
+    assert.equal(monthsLabel(2026, [3, 4, 5]), "Maret - Mei 2026");
+    assert.equal(monthsLabel(2026, [1, 2]), "Januari, Februari 2026");
+    assert.equal(monthsLabel(2026, [1, 3]), "Januari, Maret 2026");
+  });
+
+  await check("teks bukti setoran sesuai format", () => {
+    const text = buildReceiptText({
+      trxCode: "TRX-20261213-ABCDE",
+      paidAt: new Date(Date.UTC(2026, 11, 13, 2, 0)),
+      nama: "Achmad",
+      platform: "gojek",
+      year: 2026,
+      months: [1, 2, 3],
+      total: 15000,
+      arrears: 0,
+    });
+    const lines = text.split("\n");
+    assert.equal(lines[0], "🧾 *BUKTI SETORAN KAS OJOL SUMENEP*");
+    assert.equal(lines[2], "No. TRX     : TRX-20261213-ABCDE");
+    assert.equal(lines[3], "Tanggal     : 13 Desember 2026");
+    assert.equal(lines[4], "Nama        : Achmad (Gojek)");
+    assert.equal(lines[5], "Bulan Bayar : Januari - Maret 2026");
+    assert.equal(lines[6], "Nominal     : Rp 15.000");
+    assert.equal(lines[7], "Status      : LUNAS");
+    assert.equal(lines[8], "Sisa Tunggakan: Lunas");
+    assert.equal(lines[9], "Dicatat oleh: Bendahara");
+    assert.equal(lines[11], "Terima kasih atas partisipasinya.");
+    const withArrears = buildReceiptText({
+      trxCode: "TRX-20261213-ABCDE",
+      paidAt: new Date(),
+      nama: "Aden",
+      platform: "grab",
+      year: 2026,
+      months: [1],
+      total: 5000,
+      arrears: 2,
+    });
+    assert.equal(withArrears.includes("Sisa Tunggakan: 2 bulan"), true);
+  });
+
+  await check("tautan WhatsApp", () => {
+    assert.equal(waLink("6281234567890", "Halo dunia"), "https://wa.me/6281234567890?text=Halo%20dunia");
+  });
+
+  await check("validasi pencatatan iuran", () => {
+    const ok = validatePaymentInput({ memberId: "3", year: "2026", months: ["4", "3", "3"], amount: "", notes: " " });
+    assert.equal(ok.ok, true);
+    if (ok.ok) {
+      assert.deepEqual(ok.value.months, [3, 4]);
+      assert.equal(ok.value.amount, 5000);
+      assert.equal(ok.value.notes, null);
+    }
+    const custom = validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "Rp 50.000", notes: "tunai" });
+    assert.equal(custom.ok && custom.value.amount, 50000);
+    assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [], amount: "", notes: "" }).ok, false);
+    assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [13], amount: "", notes: "" }).ok, false);
+    assert.equal(validatePaymentInput({ memberId: 0, year: 2026, months: [1], amount: "", notes: "" }).ok, false);
+    assert.equal(validatePaymentInput({ memberId: 1, year: 1999, months: [1], amount: "", notes: "" }).ok, false);
+    assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "0", notes: "" }).ok, false);
+    assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "99999999999", notes: "" }).ok, false);
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

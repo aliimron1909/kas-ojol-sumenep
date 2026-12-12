@@ -139,9 +139,16 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
                 ))}
               </div>
               {canEdit ? (
-                <Link href={`/anggota/${r.id}/ubah`} className="mt-3 inline-block text-sm underline">
-                  Ubah
-                </Link>
+                <div className="mt-3 flex gap-4 text-sm">
+                  {r.isActive ? (
+                    <Link href={`/anggota/${r.id}/iuran?tahun=${year}`} className="font-semibold underline">
+                      Catat iuran
+                    </Link>
+                  ) : null}
+                  <Link href={`/anggota/${r.id}/ubah`} className="underline">
+                    Ubah
+                  </Link>
+                </div>
               ) : null}
             </li>
           ))}
@@ -181,7 +188,12 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
                   ))}
                   <td className="whitespace-nowrap text-right font-semibold">{formatRupiah(r.total)}</td>
                   {canEdit ? (
-                    <td>
+                    <td className="whitespace-nowrap">
+                      {r.isActive ? (
+                        <Link href={`/anggota/${r.id}/iuran?tahun=${year}`} className="mr-3 font-semibold underline">
+                          Catat iuran
+                        </Link>
+                      ) : null}
                       <Link href={`/anggota/${r.id}/ubah`} className="underline">
                         Ubah
                       </Link>

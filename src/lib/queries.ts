@@ -1,4 +1,4 @@
-import { asc, gte, lte, and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { ExpenseRow, MemberRow, PaymentRow } from "./kas";
 
@@ -68,4 +68,52 @@ export async function loadYears(): Promise<number[]> {
     .from(schema.monthlyPayments)
     .orderBy(asc(schema.monthlyPayments.year));
   return rows.map((r) => r.year);
+}
+
+export type MemberPayment = {
+  id: number;
+  memberId: number;
+  year: number;
+  month: number;
+  amount: number;
+  trxCode: string;
+  notes: string | null;
+  paidAt: Date;
+};
+
+const paymentColumns = {
+  id: schema.monthlyPayments.id,
+  memberId: schema.monthlyPayments.memberId,
+  year: schema.monthlyPayments.year,
+  month: schema.monthlyPayments.month,
+  amount: schema.monthlyPayments.amount,
+  trxCode: schema.monthlyPayments.trxCode,
+  notes: schema.monthlyPayments.notes,
+  paidAt: schema.monthlyPayments.paidAt,
+};
+
+export async function loadMemberPayments(memberId: number, year: number): Promise<MemberPayment[]> {
+  return getDb()
+    .select(paymentColumns)
+    .from(schema.monthlyPayments)
+    .where(and(eq(schema.monthlyPayments.memberId, memberId), eq(schema.monthlyPayments.year, year)))
+    .orderBy(asc(schema.monthlyPayments.month));
+}
+
+/** Semua baris iuran dari satu transaksi (kode dasar atau kode-1, kode-2, ...). */
+export async function loadPaymentsByTrx(baseCode: string): Promise<MemberPayment[]> {
+  return getDb()
+    .select(paymentColumns)
+    .from(schema.monthlyPayments)
+    .where(or(eq(schema.monthlyPayments.trxCode, baseCode), like(schema.monthlyPayments.trxCode, `${baseCode}-%`)))
+    .orderBy(asc(schema.monthlyPayments.month));
+}
+
+export async function loadPayment(id: number): Promise<MemberPayment | null> {
+  const rows = await getDb()
+    .select(paymentColumns)
+    .from(schema.monthlyPayments)
+    .where(eq(schema.monthlyPayments.id, id))
+    .limit(1);
+  return rows[0] ?? null;
 }
