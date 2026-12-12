@@ -3,14 +3,17 @@ import type { Role } from "./constants";
 export class ForbiddenError extends Error {
   status: 401 | 403;
   constructor(status: 401 | 403) {
-    super(status === 401 ? "Silakan masuk terlebih dahulu" : "Akses ditolak: hanya bendahara yang boleh mengubah data");
+    super(status === 401 ? "Silakan masuk terlebih dahulu" : "Akses ditolak: akun Anda hanya bisa melihat data");
     this.status = status;
   }
 }
 
-/** Hanya bendahara yang boleh menambah, mengubah, atau menghapus data kas. */
+/**
+ * Bendahara dan akun developer (super admin) boleh menambah, mengubah, atau menghapus data kas.
+ * Ketua dan pengawas hanya melihat. Semua perubahan tercatat di log audit beserta perannya.
+ */
 export function canMutate(role: Role | null | undefined): boolean {
-  return role === "bendahara";
+  return role === "bendahara" || role === "developer";
 }
 
 /** Status HTTP untuk percobaan mengubah data: 200 diizinkan, 401 belum masuk, 403 ditolak. */
