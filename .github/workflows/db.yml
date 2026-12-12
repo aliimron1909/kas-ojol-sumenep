@@ -1,7 +1,7 @@
 name: Database (tabel dan seed)
 
 # Jalankan manual dari tab Actions di cabang main.
-# Butuh GitHub Secrets: DATABASE_URL, SEED_XLSX_BASE64, SEED_PASSWORD_BENDAHARA, SEED_PASSWORD_KETUA, SEED_PASSWORD_PENGAWAS.
+# Butuh GitHub Secrets: DATABASE_URL, SEED_XLSX_BASE64, SEED_PASSWORD_BENDAHARA, SEED_PASSWORD_KETUA, SEED_PASSWORD_PENGAWAS, SEED_PASSWORD_DEVELOPER (opsional).
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +22,7 @@ jobs:
       SEED_PASSWORD_BENDAHARA: ${{ secrets.SEED_PASSWORD_BENDAHARA }}
       SEED_PASSWORD_KETUA: ${{ secrets.SEED_PASSWORD_KETUA }}
       SEED_PASSWORD_PENGAWAS: ${{ secrets.SEED_PASSWORD_PENGAWAS }}
+      SEED_PASSWORD_DEVELOPER: ${{ secrets.SEED_PASSWORD_DEVELOPER }}
     steps:
       - uses: actions/checkout@v4
 

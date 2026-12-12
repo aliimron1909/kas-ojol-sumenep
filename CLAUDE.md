@@ -25,5 +25,5 @@ Acuan pola kerja: https://github.com/aliimron1909/rf-uangku (ci.yml, native.yml,
 
 - Stack: Next.js (App Router) + TypeScript + Tailwind, Neon PostgreSQL + Drizzle ORM.
 - `npm run build` = typecheck + build. `npm run verify` = pengujian logika murni (`scripts/verify-data.ts`, `node:assert`, tanpa jaringan).
-- Hanya peran `bendahara` boleh mengubah data kas; peran lain read-only (HTTP 403 di sisi server).
+- Hanya peran `bendahara` dan `developer` (akun super admin `aliimron`, kata sandi dari Secret `SEED_PASSWORD_DEVELOPER`) boleh mengubah data kas; `ketua` dan `pengawas` read-only (HTTP 403 di sisi server). Semua perubahan tercatat di log audit beserta perannya.
 - APK Android adalah cangkang Capacitor yang memuat situs produksi (`APP_URL`); jangan taruh rahasia di APK.

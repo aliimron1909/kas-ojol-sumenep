@@ -14,6 +14,7 @@ async function main() {
     { name: "Bendahara Sumenep", username: "bendahara_sumenep", role: "bendahara" as const, env: "SEED_PASSWORD_BENDAHARA" },
     { name: "Ketua Sumenep", username: "ketua_sumenep", role: "ketua" as const, env: "SEED_PASSWORD_KETUA" },
     { name: "Pengawas Sumenep", username: "pengawas_sumenep", role: "pengawas" as const, env: "SEED_PASSWORD_PENGAWAS" },
+    { name: "Developer (aliimron)", username: "aliimron", role: "developer" as const, env: "SEED_PASSWORD_DEVELOPER" },
   ];
   for (const acc of accounts) {
     const plain = process.env[acc.env] ?? "";

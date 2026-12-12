@@ -3,7 +3,7 @@ import { logoutAction } from "../app/actions";
 import type { SessionUser } from "../lib/auth";
 import { APP_NAME } from "../lib/constants";
 
-const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas" } as const;
+const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas", developer: "Developer" } as const;
 const NAV = [
   { key: "dashboard", href: "/", label: "Dashboard" },
   { key: "anggota", href: "/anggota", label: "Anggota" },

@@ -333,6 +333,8 @@ async function main() {
 
   await check("hak akses: hanya bendahara boleh mengubah data", () => {
     assert.equal(canMutate("bendahara"), true);
+    assert.equal(canMutate("developer"), true);
+    assert.equal(guardMutation("developer"), 200);
     assert.equal(canMutate("ketua"), false);
     assert.equal(canMutate("pengawas"), false);
     assert.equal(canMutate(null), false);
