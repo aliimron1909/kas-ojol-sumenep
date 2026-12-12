@@ -42,7 +42,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const full = buildLedger(payments, expenses);
   const filtered = filterLedger(full, { year, month, type });
   const totals = ledgerTotals(filtered);
-  const pageInfo = paginate(filtered, Number(sp.hal) || 1, PER_PAGE);
+  // Tampilan riwayat: terbaru di atas (saldo berjalan tetap dihitung dari yang terlama).
+  const pageInfo = paginate([...filtered].reverse(), Number(sp.hal) || 1, PER_PAGE);
   const years = [...new Set([...full.map((r) => Number(r.date.slice(0, 4))), now.year])].sort((a, b) => a - b);
 
   const query = (extra: Record<string, string>) => {
@@ -110,7 +111,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         </div>
 
         <p className="text-sm opacity-70">
-          {filtered.length} transaksi. Urutan: terlama di atas, terbaru di bawah.
+          {filtered.length} transaksi. Urutan: terbaru di atas.
         </p>
 
         {/* Kartu untuk HP */}
