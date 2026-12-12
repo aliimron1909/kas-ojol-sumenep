@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import AppShell from "../components/AppShell";
+import QuickAdd from "../components/QuickAdd";
 import TrendChart from "../components/TrendChart";
 import { getSession } from "../lib/auth";
 import { formatRupiah } from "../lib/format";
@@ -76,6 +77,7 @@ export default async function Home() {
           <TrendChart data={d.trend} />
         </section>
       </div>
+      {canMutate(session.role) ? <QuickAdd /> : null}
     </AppShell>
   );
 }

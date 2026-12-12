@@ -13,12 +13,14 @@ export default function PaymentForm({
   paid,
   defaultMonth,
   defaultAmount,
+  today,
 }: {
   memberId: number;
   year: number;
   paid: Record<number, number>;
   defaultMonth: number | null;
   defaultAmount: number;
+  today: string;
 }) {
   const [state, action, pending] = useActionState(recordPaymentAction, initial);
 
@@ -49,6 +51,10 @@ export default function PaymentForm({
         </div>
       </fieldset>
 
+      <label className="flex flex-col gap-1 text-sm">
+        Tanggal bayar
+        <input name="tanggal" type="date" required defaultValue={today} className="field" />
+      </label>
       <label className="flex flex-col gap-1 text-sm">
         Nominal per bulan (Rp)
         <input name="nominal" type="text" inputMode="numeric" defaultValue={String(defaultAmount)} className="field" />

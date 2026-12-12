@@ -8,6 +8,7 @@ import { writeAudit } from "../../lib/audit";
 import { requireBendahara, type SessionUser } from "../../lib/auth";
 import { formatRupiah } from "../../lib/format";
 import { MONTH_NAMES } from "../../lib/kas";
+import { wibDateString } from "../../lib/ledger";
 import { ForbiddenError } from "../../lib/permissions";
 import { loadMember, loadMemberPayments, loadPayment } from "../../lib/queries";
 import { generateTrxCode, monthsLabel, rowTrxCode, validatePaymentInput } from "../../lib/receipt";
@@ -32,9 +33,10 @@ export async function recordPaymentAction(_prev: FormState, formData: FormData):
     months: formData.getAll("bulan"),
     amount: formData.get("nominal"),
     notes: formData.get("catatan"),
+    paidDate: formData.get("tanggal"),
   });
   if (!parsed.ok) return { error: parsed.error };
-  const { memberId, year, months, amount, notes } = parsed.value;
+  const { memberId, year, months, amount, notes, paidDate } = parsed.value;
 
   const member = await loadMember(memberId);
   if (!member || !member.isActive) return { error: "Anggota tidak ditemukan atau sudah nonaktif" };
@@ -46,6 +48,8 @@ export async function recordPaymentAction(_prev: FormState, formData: FormData):
   }
 
   const now = new Date();
+  // Tanggal bayar yang dipilih (bukan hari ini) dicatat pukul 12.00 WIB agar tidak bergeser hari.
+  const paidAt = paidDate && paidDate !== wibDateString(now) ? new Date(`${paidDate}T12:00:00+07:00`) : now;
   const base = generateTrxCode(now);
   const rows = months.map((month, i) => ({
     memberId,
@@ -54,7 +58,7 @@ export async function recordPaymentAction(_prev: FormState, formData: FormData):
     amount,
     trxCode: rowTrxCode(base, i, months.length),
     notes,
-    paidAt: now,
+    paidAt,
     recordedByUserId: g.session.id,
   }));
 
@@ -75,6 +79,7 @@ export async function recordPaymentAction(_prev: FormState, formData: FormData):
   });
 
   revalidatePath("/anggota");
+  revalidatePath("/riwayat");
   revalidatePath("/");
   redirect(`/anggota/${memberId}/bukti?trx=${base}`);
 }

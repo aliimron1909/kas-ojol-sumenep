@@ -318,6 +318,10 @@ async function main() {
     }
     const custom = validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "Rp 50.000", notes: "tunai" });
     assert.equal(custom.ok && custom.value.amount, 50000);
+    assert.equal(ok.ok && ok.value.paidDate, null);
+    const dated = validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "", notes: "", paidDate: "2026-12-13" });
+    assert.equal(dated.ok && dated.value.paidDate, "2026-12-13");
+    assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "", notes: "", paidDate: "2026-02-30" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [], amount: "", notes: "" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [13], amount: "", notes: "" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 0, year: 2026, months: [1], amount: "", notes: "" }).ok, false);

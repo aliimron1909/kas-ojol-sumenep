@@ -71,14 +71,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   return (
     <AppShell session={session} active="riwayat">
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">Riwayat transaksi</h1>
-          {canEdit ? (
-            <Link href="/kas-keluar/baru" className="btn-small">
-              + Kas keluar
-            </Link>
-          ) : null}
-        </div>
+        <h1 className="text-xl font-bold">Riwayat transaksi</h1>
 
         <form method="get" className="card grid grid-cols-3 gap-3 p-4">
           <select name="tahun" defaultValue={year ? String(year) : "semua"} aria-label="Tahun" className="field">
