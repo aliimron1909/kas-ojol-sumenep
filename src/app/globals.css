@@ -9,6 +9,10 @@
   --border: rgba(15, 42, 34, 0.15);
   --accent: #0f8a5f;
   --accent-fg: #ffffff;
+  --warn: #d9692a;
+  --ok-bg: rgba(15, 138, 95, 0.14);
+  --warn-bg: rgba(217, 105, 42, 0.16);
+  --bar: rgba(255, 255, 255, 0.85);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,6 +23,10 @@
     --border: rgba(230, 244, 238, 0.18);
     --accent: #2bb381;
     --accent-fg: #04140e;
+    --warn: #f0a05a;
+    --ok-bg: rgba(43, 179, 129, 0.18);
+    --warn-bg: rgba(240, 160, 90, 0.18);
+    --bar: rgba(10, 26, 21, 0.85);
   }
 }
 
@@ -51,5 +59,87 @@ body {
   }
   .btn:disabled {
     opacity: 0.6;
+  }
+  .btn-small {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-radius: 0.75rem;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .btn-ghost {
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.8rem;
+  }
+  .glass-bar {
+    background: var(--bar);
+    border-color: var(--border);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .nav-link {
+    flex: 1;
+    padding: 0.85rem 0;
+    text-align: center;
+    font-size: 0.8rem;
+    opacity: 0.7;
+  }
+  .nav-link-active {
+    opacity: 1;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .badge {
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-ok {
+    background: var(--ok-bg);
+    color: var(--accent);
+  }
+  .badge-warn {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+  .badge-muted {
+    background: var(--border);
+  }
+  .month-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0.2rem 0;
+  }
+  .month-chip-paid {
+    background: var(--ok-bg);
+    color: var(--accent);
+  }
+  .matrix th,
+  .matrix td {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .matrix th {
+    text-align: left;
+    font-size: 0.75rem;
+    opacity: 0.75;
+  }
+  .matrix .sticky-col {
+    position: sticky;
+    left: 0;
+    background: var(--bar);
+    z-index: 1;
+  }
+  .cell-paid {
+    color: var(--accent);
+    font-weight: 600;
   }
 }

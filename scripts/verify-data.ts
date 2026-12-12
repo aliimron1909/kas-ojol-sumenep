@@ -7,6 +7,20 @@ import { buildImport, cleanName, importTrxCode, parseKasWorkbook } from "../src/
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import { createRateLimiter } from "../src/lib/rate-limit";
+import {
+  buildMatrix,
+  computeDashboard,
+  countArrears,
+  filterMatrix,
+  jakartaYearMonth,
+  nextNomorUrut,
+  parsePlatform,
+  parseStatus,
+  shortAmount,
+  validateMemberInput,
+  type MemberRow,
+  type PaymentRow,
+} from "../src/lib/kas";
 import { hashPassword, normalizeUsername, validateNewPassword, verifyPassword } from "../src/lib/password";
 
 let passed = 0;
@@ -102,6 +116,96 @@ async function main() {
     const irul = r.payments.find((p) => p.nomorUrut === 3);
     assert.deepEqual(irul, { nomorUrut: 3, year: 2026, month: 1, amount: 50000 });
     assert.equal(r.payments.find((p) => p.nomorUrut === 2 && p.month === 2), undefined);
+  });
+
+  const kasNow = { year: 2026, month: 3 };
+  const kasMembers: MemberRow[] = [
+    { id: 1, nomorUrut: 1, nama: "Achmad", whatsappNumber: null, platform: "gojek", isActive: true },
+    { id: 2, nomorUrut: 2, nama: "Aden", whatsappNumber: null, platform: "grab", isActive: true },
+    { id: 3, nomorUrut: 3, nama: "Pensiun", whatsappNumber: null, platform: "shopeefood", isActive: false },
+  ];
+  const kasPayments: PaymentRow[] = [
+    { memberId: 1, year: 2026, month: 1, amount: 5000 },
+    { memberId: 1, year: 2026, month: 2, amount: 5000 },
+    { memberId: 1, year: 2026, month: 3, amount: 5000 },
+    { memberId: 2, year: 2026, month: 1, amount: 5000 },
+    { memberId: 2, year: 2026, month: 3, amount: 50000 },
+    { memberId: 2, year: 2025, month: 12, amount: 5000 },
+  ];
+
+  await check("jakartaYearMonth memakai waktu WIB (UTC+7)", () => {
+    assert.deepEqual(jakartaYearMonth(new Date(Date.UTC(2026, 11, 31, 18, 0))), { year: 2027, month: 1 });
+    assert.deepEqual(jakartaYearMonth(new Date(Date.UTC(2026, 11, 12, 12, 0))), { year: 2026, month: 12 });
+  });
+
+  await check("shortAmount dan countArrears", () => {
+    assert.equal(shortAmount(5000), "5rb");
+    assert.equal(shortAmount(2500), "2,5rb");
+    assert.equal(shortAmount(500), "500");
+    const paid = [true, false, true, false, false, false, false, false, false, false, false, false];
+    assert.equal(countArrears(paid, 2026, kasNow), 1);
+    assert.equal(countArrears(paid, 2025, kasNow), 10);
+    assert.equal(countArrears(paid, 2027, kasNow), 0);
+  });
+
+  await check("buildMatrix: bulan, total, tunggakan per anggota", () => {
+    const rows = buildMatrix(kasMembers, kasPayments, 2026, kasNow);
+    assert.equal(rows.length, 3);
+    assert.equal(rows[0].total, 15000);
+    assert.equal(rows[0].paidCount, 3);
+    assert.equal(rows[0].arrears, 0);
+    assert.equal(rows[1].total, 55000);
+    assert.equal(rows[1].months[1], null);
+    assert.equal(rows[1].arrears, 1);
+    assert.equal(rows[2].arrears, 0);
+  });
+
+  await check("filterMatrix: nama, status, dan platform", () => {
+    const rows = buildMatrix(kasMembers, kasPayments, 2026, kasNow);
+    assert.deepEqual(filterMatrix(rows, { status: "menunggak" }).map((r) => r.id), [2]);
+    assert.deepEqual(filterMatrix(rows, { status: "lunas" }).map((r) => r.id), [1]);
+    assert.deepEqual(filterMatrix(rows, { status: "nonaktif" }).map((r) => r.id), [3]);
+    assert.deepEqual(filterMatrix(rows, { q: "ADE" }).map((r) => r.id), [2]);
+    assert.deepEqual(filterMatrix(rows, { platform: "gojek" }).map((r) => r.id), [1]);
+    assert.equal(filterMatrix(rows, {}).length, 3);
+    assert.equal(parseStatus("aneh"), "semua");
+    assert.equal(parsePlatform("grab"), "grab");
+    assert.equal(parsePlatform("aneh"), "semua");
+  });
+
+  await check("computeDashboard: saldo, bulan ini, lunas, dan tren", () => {
+    const d = computeDashboard({
+      members: kasMembers,
+      payments: kasPayments.filter((p) => p.year === 2026),
+      expenses: [{ expenseDate: "2026-03-10", amount: 20000 }],
+      totalIncome: 75000,
+      totalExpense: 20000,
+      now: kasNow,
+    });
+    assert.equal(d.saldo, 55000);
+    assert.equal(d.incomeThisMonth, 55000);
+    assert.equal(d.activeCount, 2);
+    assert.equal(d.lunasThisMonth, 2);
+    assert.equal(d.menunggakThisMonth, 0);
+    assert.equal(d.trend[0].income, 10000);
+    assert.equal(d.trend[2].expense, 20000);
+    assert.equal(d.trend.length, 12);
+  });
+
+  await check("anggota: nomor urut berikutnya dan validasi input", () => {
+    assert.equal(nextNomorUrut([]), 1);
+    assert.equal(nextNomorUrut([1, 5, 3]), 6);
+    const ok = validateMemberInput({ nama: "  Budi   Santoso ", whatsapp: "0812-3456-7890", platform: "grab" });
+    assert.equal(ok.ok, true);
+    if (ok.ok) {
+      assert.equal(ok.value.nama, "Budi Santoso");
+      assert.equal(ok.value.whatsappNumber, "6281234567890");
+    }
+    const noWa = validateMemberInput({ nama: "Budi", whatsapp: "", platform: "gojek" });
+    assert.equal(noWa.ok && noWa.value.whatsappNumber, null);
+    assert.equal(validateMemberInput({ nama: "B", whatsapp: "", platform: "gojek" }).ok, false);
+    assert.equal(validateMemberInput({ nama: "Budi", whatsapp: "123", platform: "gojek" }).ok, false);
+    assert.equal(validateMemberInput({ nama: "Budi", whatsapp: "", platform: "ojek" }).ok, false);
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

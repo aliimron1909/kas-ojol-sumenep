@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { logoutAction } from "../app/actions";
+import type { SessionUser } from "../lib/auth";
+import { APP_NAME } from "../lib/constants";
+
+const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas" } as const;
+const NAV = [
+  { key: "dashboard", href: "/", label: "Dashboard" },
+  { key: "anggota", href: "/anggota", label: "Anggota" },
+  { key: "akun", href: "/ubah-password", label: "Akun" },
+] as const;
+
+export type NavKey = (typeof NAV)[number]["key"];
+
+export default function AppShell({
+  session,
+  active,
+  children,
+}: {
+  session: SessionUser;
+  active: NavKey;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-screen pb-24">
+      <header className="glass-bar sticky top-0 z-20 border-b">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-base font-bold">{APP_NAME}</p>
+            <p className="truncate text-xs opacity-70">
+              {session.name} ({ROLE_LABEL[session.role]})
+            </p>
+          </div>
+          <form action={logoutAction}>
+            <button type="submit" className="btn-ghost">
+              Keluar
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-5xl px-4 py-4">{children}</div>
+
+      <nav className="glass-bar fixed inset-x-0 bottom-0 z-20 border-t" aria-label="Menu utama">
+        <div className="mx-auto flex max-w-5xl">
+          {NAV.map((item) => (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={item.key === active ? "page" : undefined}
+              className={`nav-link ${item.key === active ? "nav-link-active" : ""}`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
