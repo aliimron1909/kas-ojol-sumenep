@@ -1,10 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import RegisterSW from "../components/RegisterSW";
 import { THEME_INIT_SCRIPT } from "../lib/theme";
 
 export const metadata: Metadata = {
   title: "Kas Ojol Sumenep",
   description: "Pencatatan kas iuran bulanan komunitas ojol Sumenep.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: { capable: true, title: "Kas Ojol", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -23,7 +33,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        {children}
+        <RegisterSW />
+      </body>
     </html>
   );
 }

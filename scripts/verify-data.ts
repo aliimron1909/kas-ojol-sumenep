@@ -426,6 +426,21 @@ async function main() {
     assert.equal(formatDateTimeWib(new Date(Date.UTC(2026, 11, 12, 17, 35))), "13 Des 2026 00:35");
   });
 
+  await check("manifest PWA lengkap dan service worker tidak menyimpan halaman", () => {
+    const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8"));
+    assert.equal(manifest.name, "Kas Ojol Sumenep");
+    assert.equal(manifest.short_name, "Kas Ojol");
+    assert.equal(manifest.display, "standalone");
+    assert.equal(manifest.start_url, "/");
+    assert.equal(manifest.lang, "id");
+    assert.equal(manifest.icons.length, 3);
+    assert.ok(manifest.icons.some((i: { purpose: string }) => i.purpose === "maskable"));
+    const worker = readFileSync("public/sw.js", "utf8");
+    assert.ok(worker.includes("/offline.html"));
+    assert.ok(worker.includes('req.method !== "GET"'));
+    assert.ok(existsSync("public/offline.html"));
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 
