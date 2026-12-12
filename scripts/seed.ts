@@ -6,16 +6,44 @@ import { hashPassword } from "../src/lib/password";
 // Seed idempoten: boleh dijalankan berulang kali, data yang sudah ada tidak diubah
 // dan tidak diduplikasi.
 async function main() {
+  const db = getDb();
+
+  // Akun awal. Hanya dibuat bila belum ada, jadi kata sandi yang sudah diganti tidak tertimpa.
+  const accounts = [
+    { name: "Bendahara Sumenep", username: "bendahara_sumenep", role: "bendahara" as const, env: "SEED_PASSWORD_BENDAHARA" },
+    { name: "Ketua Sumenep", username: "ketua_sumenep", role: "ketua" as const, env: "SEED_PASSWORD_KETUA" },
+    { name: "Pengawas Sumenep", username: "pengawas_sumenep", role: "pengawas" as const, env: "SEED_PASSWORD_PENGAWAS" },
+  ];
+  for (const acc of accounts) {
+    const plain = process.env[acc.env] ?? "";
+    if (plain.length < 8) {
+      console.warn(`Lewati akun ${acc.username}: ${acc.env} belum diisi (minimal 8 karakter)`);
+      continue;
+    }
+    await db
+      .insert(schema.users)
+      .values({ name: acc.name, username: acc.username, role: acc.role, passwordHash: await hashPassword(plain) })
+      .onConflictDoNothing();
+  }
+
   const base64 = (process.env.SEED_XLSX_BASE64 ?? "").replace(/\s/g, "");
   const path = process.env.SEED_XLSX_PATH ?? "data/Kas Ojol Sumenep.xlsx";
   const buffer = base64 ? Buffer.from(base64, "base64") : readFileSync(path);
+  console.log(`Secret Base64: ${base64.length} karakter, hasil: ${buffer.length} byte (berkas awal: 23720 karakter / 17789 byte)`);
+  if (buffer.length < 4 || buffer[0] !== 0x50 || buffer[1] !== 0x4b) {
+    throw new Error("Isi SEED_XLSX_BASE64 rusak atau terpotong. Salin ulang seluruh isi berkas dengan pilih semua lalu salin, lalu simpan ulang Secret.");
+  }
 
-  const data = await parseKasWorkbook(buffer);
+  let data;
+  try {
+    data = await parseKasWorkbook(buffer);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(`Berkas xlsx tidak bisa dibaca (${detail}). Kemungkinan SEED_XLSX_BASE64 terpotong: isi ulang Secret dengan seluruh isi berkas.`);
+  }
   console.log(
     `Terbaca: ${data.members.length} anggota, ${data.payments.length} pembayaran, total Rp ${data.totalAmount}`,
   );
-
-  const db = getDb();
 
   await db
     .insert(schema.members)
@@ -45,24 +73,6 @@ async function main() {
     await db
       .insert(schema.monthlyPayments)
       .values(rows.slice(i, i + 200))
-      .onConflictDoNothing();
-  }
-
-  // Akun awal. Hanya dibuat bila belum ada, jadi kata sandi yang sudah diganti tidak tertimpa.
-  const accounts = [
-    { name: "Bendahara Sumenep", username: "bendahara_sumenep", role: "bendahara" as const, env: "SEED_PASSWORD_BENDAHARA" },
-    { name: "Ketua Sumenep", username: "ketua_sumenep", role: "ketua" as const, env: "SEED_PASSWORD_KETUA" },
-    { name: "Pengawas Sumenep", username: "pengawas_sumenep", role: "pengawas" as const, env: "SEED_PASSWORD_PENGAWAS" },
-  ];
-  for (const acc of accounts) {
-    const plain = process.env[acc.env] ?? "";
-    if (plain.length < 8) {
-      console.warn(`Lewati akun ${acc.username}: ${acc.env} belum diisi (minimal 8 karakter)`);
-      continue;
-    }
-    await db
-      .insert(schema.users)
-      .values({ name: acc.name, username: acc.username, role: acc.role, passwordHash: await hashPassword(plain) })
       .onConflictDoNothing();
   }
 
