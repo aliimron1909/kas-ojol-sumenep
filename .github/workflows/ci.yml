@@ -19,10 +19,8 @@ jobs:
 
       - name: Pasang dependensi
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            echo "::warning::package-lock.json belum ada, dibuat otomatis"
+          if ! npm ci; then
+            echo "::warning::package-lock.json belum sinkron, diperbarui otomatis"
             npm install
           fi
 
