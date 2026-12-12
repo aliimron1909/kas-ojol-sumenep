@@ -18,8 +18,9 @@ import {
   type MatrixRow,
   type YearMonth,
 } from "../../lib/kas";
-import { canMutate } from "../../lib/permissions";
+import { canImport, canMutate } from "../../lib/permissions";
 import { loadMembers, loadPayments, loadYears } from "../../lib/queries";
+import ImportPanel from "./import-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,8 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
             </Link>
           ) : null}
         </div>
+
+        {canImport(session.role) ? <ImportPanel /> : null}
 
         <form method="get" className="card grid grid-cols-2 gap-3 p-4 md:grid-cols-5">
           <input

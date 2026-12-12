@@ -5,7 +5,7 @@ import { formatRupiah, normalizeWhatsapp } from "../src/lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
 import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook } from "../src/lib/import-xlsx";
 import { signToken, verifyToken } from "../src/lib/session-token";
-import { ForbiddenError, assertCanMutate, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
+import { ForbiddenError, assertCanMutate, canImport, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
   generateExpenseCode,
   baseTrxCode,
@@ -33,6 +33,7 @@ import {
 } from "../src/lib/ledger";
 import { buildReportPdf, toWinAnsi } from "../src/lib/report-pdf";
 import { PDFDocument } from "pdf-lib";
+import { planMemberSync } from "../src/lib/import-plan";
 import { createRateLimiter } from "../src/lib/rate-limit";
 import {
   buildMatrix,
@@ -469,6 +470,29 @@ async function main() {
       caught = e;
     }
     assert.equal(errorToResponse(caught).status, 403);
+  });
+
+  await check("impor Excel: hanya developer dan rencana sinkron anggota", () => {
+    assert.equal(canImport("developer"), true);
+    assert.equal(canImport("bendahara"), false);
+    assert.equal(canImport("ketua"), false);
+    assert.equal(canImport(null), false);
+    const plan = planMemberSync(
+      [
+        { id: 10, nomorUrut: 1, nama: "Achmad" },
+        { id: 11, nomorUrut: 2, nama: "Adn" },
+        { id: 12, nomorUrut: 9, nama: "Lama" },
+      ],
+      [
+        { nomorUrut: 1, nama: "Achmad" },
+        { nomorUrut: 2, nama: "Aden" },
+        { nomorUrut: 3, nama: "Baru" },
+      ],
+    );
+    assert.deepEqual(plan.toInsert, [{ nomorUrut: 3, nama: "Baru" }]);
+    assert.deepEqual(plan.toRename, [{ id: 11, nama: "Aden", from: "Adn" }]);
+    assert.equal(plan.unchanged, 1);
+    assert.equal(plan.missingFromFile, 1);
   });
 
   await check("pembatas login: percobaan ke-6 diblokir lalu pulih", () => {

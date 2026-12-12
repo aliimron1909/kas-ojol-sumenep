@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { Role } from "./constants";
-import { assertCanMutate } from "./permissions";
+import { ForbiddenError, assertCanMutate, canImport } from "./permissions";
 import { getAuthSecret, signToken, verifyToken } from "./session-token";
 
 export const SESSION_COOKIE = "kas_session";
@@ -55,4 +55,12 @@ export async function requireBendahara(): Promise<SessionUser> {
   const session = await getSession();
   assertCanMutate(session?.role);
   return session as SessionUser;
+}
+
+/** Khusus akun developer (mis. impor Excel). Melempar ForbiddenError (401/403). */
+export async function requireDeveloper(): Promise<SessionUser> {
+  const session = await getSession();
+  if (!session) throw new ForbiddenError(401);
+  if (!canImport(session.role)) throw new ForbiddenError(403);
+  return session;
 }
