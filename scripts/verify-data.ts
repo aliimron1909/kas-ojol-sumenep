@@ -37,6 +37,7 @@ import { createRateLimiter } from "../src/lib/rate-limit";
 import {
   buildMatrix,
   computeDashboard,
+  computeTrend,
   countArrears,
   filterMatrix,
   jakartaYearMonth,
@@ -236,6 +237,17 @@ async function main() {
     assert.equal(d.trend.length, 12);
   });
 
+  await check("computeTrend: per tahun dipilih", () => {
+    const allPayments: PaymentRow[] = [...kasPayments, { memberId: 1, year: 2027, month: 6, amount: 7000 }];
+    const t2027 = computeTrend(allPayments, [{ expenseDate: "2027-06-02", amount: 1000 }, { expenseDate: "2026-06-02", amount: 9 }], 2027);
+    assert.equal(t2027[5].income, 7000);
+    assert.equal(t2027[5].expense, 1000);
+    assert.equal(t2027.reduce((s, p) => s + p.income, 0), 7000);
+    const t2025 = computeTrend(allPayments, [], 2025);
+    assert.equal(t2025[11].income, 5000);
+    assert.equal(computeTrend([], [], 2030).length, 12);
+  });
+
   await check("anggota: nomor urut berikutnya dan validasi input", () => {
     assert.equal(nextNomorUrut([]), 1);
     assert.equal(nextNomorUrut([1, 5, 3]), 6);
@@ -318,6 +330,10 @@ async function main() {
     }
     const custom = validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "Rp 50.000", notes: "tunai" });
     assert.equal(custom.ok && custom.value.amount, 50000);
+    assert.equal(ok.ok && ok.value.paidDate, null);
+    const dated = validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "", notes: "", paidDate: "2026-12-13" });
+    assert.equal(dated.ok && dated.value.paidDate, "2026-12-13");
+    assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "", notes: "", paidDate: "2026-02-30" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [], amount: "", notes: "" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [13], amount: "", notes: "" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 0, year: 2026, months: [1], amount: "", notes: "" }).ok, false);

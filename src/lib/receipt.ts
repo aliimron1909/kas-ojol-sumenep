@@ -97,6 +97,8 @@ export type PaymentInput = {
   months: number[];
   amount: number;
   notes: string | null;
+  /** Tanggal bayar (YYYY-MM-DD) bila diisi, kosong = sekarang. */
+  paidDate: string | null;
 };
 
 export function validatePaymentInput(raw: {
@@ -105,6 +107,7 @@ export function validatePaymentInput(raw: {
   months: unknown[];
   amount: unknown;
   notes: unknown;
+  paidDate?: unknown;
 }): { ok: true; value: PaymentInput } | { ok: false; error: string } {
   const memberId = Number(raw.memberId);
   if (!Number.isInteger(memberId) || memberId <= 0) return { ok: false, error: "Anggota tidak ditemukan" };
@@ -121,5 +124,16 @@ export function validatePaymentInput(raw: {
   if (amount <= 0 || amount > MAX_PAYMENT_AMOUNT) return { ok: false, error: "Nominal tidak valid" };
 
   const notes = String(raw.notes ?? "").trim().slice(0, 200);
-  return { ok: true, value: { memberId, year, months, amount, notes: notes || null } };
+
+  const dateText = String(raw.paidDate ?? "").trim();
+  let paidDate: string | null = null;
+  if (dateText) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
+    const parsed = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
+    if (!parsed || parsed.toISOString().slice(0, 10) !== dateText || Number(m?.[1]) < 2000) {
+      return { ok: false, error: "Tanggal tidak valid" };
+    }
+    paidDate = dateText;
+  }
+  return { ok: true, value: { memberId, year, months, amount, notes: notes || null, paidDate } };
 }

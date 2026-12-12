@@ -5,6 +5,7 @@ import { getSession } from "../../../../lib/auth";
 import { DEFAULT_MONTHLY_AMOUNT } from "../../../../lib/constants";
 import { formatRupiah } from "../../../../lib/format";
 import { MONTH_NAMES, PLATFORM_LABEL, jakartaYearMonth } from "../../../../lib/kas";
+import { wibDateString } from "../../../../lib/ledger";
 import { canMutate } from "../../../../lib/permissions";
 import { loadMember, loadMemberPayments } from "../../../../lib/queries";
 import { TRX_PATTERN, baseTrxCode } from "../../../../lib/receipt";
@@ -64,6 +65,7 @@ export default async function PaymentPage({
             paid={paid}
             defaultMonth={defaultMonth}
             defaultAmount={DEFAULT_MONTHLY_AMOUNT}
+            today={wibDateString(new Date())}
           />
         ) : (
           <p className="card p-4 text-sm">Anggota nonaktif. Aktifkan lebih dulu lewat menu Ubah untuk mencatat iuran.</p>

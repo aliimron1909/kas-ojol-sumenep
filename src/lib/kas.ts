@@ -121,6 +121,19 @@ export type Dashboard = {
   trend: TrendPoint[];
 };
 
+/** Pemasukan dan kas keluar per bulan (Jan-Des) untuk satu tahun. */
+export function computeTrend(payments: PaymentRow[], expenses: ExpenseRow[], year: number): TrendPoint[] {
+  const trend: TrendPoint[] = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, income: 0, expense: 0 }));
+  for (const p of payments) {
+    if (p.year === year && p.month >= 1 && p.month <= 12) trend[p.month - 1].income += p.amount;
+  }
+  for (const e of expenses) {
+    const m = /^(\d{4})-(\d{2})/.exec(e.expenseDate);
+    if (m && Number(m[1]) === year && Number(m[2]) >= 1 && Number(m[2]) <= 12) trend[Number(m[2]) - 1].expense += e.amount;
+  }
+  return trend;
+}
+
 /**
  * Saldo = seluruh pemasukan iuran dikurangi seluruh kas keluar. Data awal (Rp 1.930.000)
  * sudah termasuk di dalam pemasukan hasil impor, jadi tidak ditambahkan lagi.
@@ -135,14 +148,7 @@ export function computeDashboard(input: {
 }): Dashboard {
   const { members, payments, expenses, totalIncome, totalExpense, now } = input;
 
-  const trend: TrendPoint[] = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, income: 0, expense: 0 }));
-  for (const p of payments) {
-    if (p.year === now.year && p.month >= 1 && p.month <= 12) trend[p.month - 1].income += p.amount;
-  }
-  for (const e of expenses) {
-    const m = /^(\d{4})-(\d{2})/.exec(e.expenseDate);
-    if (m && Number(m[1]) === now.year) trend[Number(m[2]) - 1].expense += e.amount;
-  }
+  const trend = computeTrend(payments, expenses, now.year);
 
   const activeIds = new Set(members.filter((m) => m.isActive).map((m) => m.id));
   const paidThisMonth = new Set(

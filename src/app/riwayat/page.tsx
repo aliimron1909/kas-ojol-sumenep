@@ -42,7 +42,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const full = buildLedger(payments, expenses);
   const filtered = filterLedger(full, { year, month, type });
   const totals = ledgerTotals(filtered);
-  const pageInfo = paginate(filtered, Number(sp.hal) || 1, PER_PAGE);
+  // Tampilan riwayat: terbaru di atas (saldo berjalan tetap dihitung dari yang terlama).
+  const pageInfo = paginate([...filtered].reverse(), Number(sp.hal) || 1, PER_PAGE);
   const years = [...new Set([...full.map((r) => Number(r.date.slice(0, 4))), now.year])].sort((a, b) => a - b);
 
   const query = (extra: Record<string, string>) => {
@@ -71,14 +72,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   return (
     <AppShell session={session} active="riwayat">
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">Riwayat transaksi</h1>
-          {canEdit ? (
-            <Link href="/kas-keluar/baru" className="btn-small">
-              + Kas keluar
-            </Link>
-          ) : null}
-        </div>
+        <h1 className="text-xl font-bold">Riwayat transaksi</h1>
 
         <form method="get" className="card grid grid-cols-3 gap-3 p-4">
           <select name="tahun" defaultValue={year ? String(year) : "semua"} aria-label="Tahun" className="field">
@@ -117,7 +111,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         </div>
 
         <p className="text-sm opacity-70">
-          {filtered.length} transaksi. Urutan: terlama di atas, terbaru di bawah.
+          {filtered.length} transaksi. Urutan: terbaru di atas.
         </p>
 
         {/* Kartu untuk HP */}

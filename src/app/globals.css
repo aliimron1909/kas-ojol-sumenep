@@ -142,4 +142,35 @@ body {
     color: var(--accent);
     font-weight: 600;
   }
+  .fab {
+    display: flex;
+    height: 3.5rem;
+    width: 3.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  }
+  .fab-item {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-radius: 999px;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+  .arrow-btn {
+    display: inline-flex;
+    height: 2rem;
+    width: 2rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+    font-size: 1.3rem;
+    line-height: 1;
+  }
 }
