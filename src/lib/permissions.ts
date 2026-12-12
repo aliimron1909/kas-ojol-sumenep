@@ -16,6 +16,11 @@ export function canMutate(role: Role | null | undefined): boolean {
   return role === "bendahara" || role === "developer";
 }
 
+/** Impor Excel hanya untuk akun developer. */
+export function canImport(role: Role | null | undefined): boolean {
+  return role === "developer";
+}
+
 /** Status HTTP untuk percobaan mengubah data: 200 diizinkan, 401 belum masuk, 403 ditolak. */
 export function guardMutation(role: Role | null | undefined): 200 | 401 | 403 {
   if (!role) return 401;
