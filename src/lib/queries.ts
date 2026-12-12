@@ -1,6 +1,7 @@
-import { and, asc, eq, gte, like, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { ExpenseRow, MemberRow, PaymentRow } from "./kas";
+import type { LedgerExpense, LedgerPayment } from "./ledger";
 
 export async function loadMembers(): Promise<MemberRow[]> {
   return getDb()
@@ -114,6 +115,86 @@ export async function loadPayment(id: number): Promise<MemberPayment | null> {
     .select(paymentColumns)
     .from(schema.monthlyPayments)
     .where(eq(schema.monthlyPayments.id, id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export type AuditRow = {
+  id: number;
+  actorUsername: string;
+  actorRole: string;
+  action: string;
+  summary: string;
+  createdAt: Date;
+};
+
+export async function loadAuditPage(page: number, perPage: number): Promise<{ rows: AuditRow[]; total: number }> {
+  const db = getDb();
+  const [count] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.auditLogs);
+  const rows = await db
+    .select({
+      id: schema.auditLogs.id,
+      actorUsername: schema.auditLogs.actorUsername,
+      actorRole: schema.auditLogs.actorRole,
+      action: schema.auditLogs.action,
+      summary: schema.auditLogs.summary,
+      createdAt: schema.auditLogs.createdAt,
+    })
+    .from(schema.auditLogs)
+    .orderBy(desc(schema.auditLogs.createdAt), desc(schema.auditLogs.id))
+    .limit(perPage)
+    .offset((page - 1) * perPage);
+  return { rows, total: Number(count?.n ?? 0) };
+}
+
+export async function loadLedgerSources(): Promise<{ payments: LedgerPayment[]; expenses: LedgerExpense[] }> {
+  const db = getDb();
+  const payments = await db
+    .select({
+      id: schema.monthlyPayments.id,
+      memberName: schema.members.nama,
+      year: schema.monthlyPayments.year,
+      month: schema.monthlyPayments.month,
+      amount: schema.monthlyPayments.amount,
+      trxCode: schema.monthlyPayments.trxCode,
+      paidAt: schema.monthlyPayments.paidAt,
+    })
+    .from(schema.monthlyPayments)
+    .innerJoin(schema.members, eq(schema.monthlyPayments.memberId, schema.members.id));
+  const expenses = await db
+    .select({
+      id: schema.expenses.id,
+      expenseDate: schema.expenses.expenseDate,
+      category: schema.expenses.category,
+      description: schema.expenses.description,
+      amount: schema.expenses.amount,
+      trxCode: schema.expenses.trxCode,
+    })
+    .from(schema.expenses);
+  return { payments, expenses };
+}
+
+export type ExpenseDetail = {
+  id: number;
+  expenseDate: string;
+  category: string;
+  description: string | null;
+  amount: number;
+  trxCode: string;
+};
+
+export async function loadExpense(id: number): Promise<ExpenseDetail | null> {
+  const rows = await getDb()
+    .select({
+      id: schema.expenses.id,
+      expenseDate: schema.expenses.expenseDate,
+      category: schema.expenses.category,
+      description: schema.expenses.description,
+      amount: schema.expenses.amount,
+      trxCode: schema.expenses.trxCode,
+    })
+    .from(schema.expenses)
+    .where(eq(schema.expenses.id, id))
     .limit(1);
   return rows[0] ?? null;
 }

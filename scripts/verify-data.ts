@@ -7,6 +7,7 @@ import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook }
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
+  generateExpenseCode,
   baseTrxCode,
   buildReceiptText,
   formatDateId,
@@ -17,6 +18,21 @@ import {
   waLink,
   TRX_PATTERN,
 } from "../src/lib/receipt";
+import {
+  buildLedger,
+  filterLedger,
+  formatDateTimeWib,
+  ledgerTotals,
+  paginate,
+  parseLedgerType,
+  toCsv,
+  validateExpenseInput,
+  wibDateString,
+  type LedgerExpense,
+  type LedgerPayment,
+} from "../src/lib/ledger";
+import { buildReportPdf, toWinAnsi } from "../src/lib/report-pdf";
+import { PDFDocument } from "pdf-lib";
 import { createRateLimiter } from "../src/lib/rate-limit";
 import {
   buildMatrix,
@@ -308,6 +324,89 @@ async function main() {
     assert.equal(validatePaymentInput({ memberId: 1, year: 1999, months: [1], amount: "", notes: "" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "0", notes: "" }).ok, false);
     assert.equal(validatePaymentInput({ memberId: 1, year: 2026, months: [1], amount: "99999999999", notes: "" }).ok, false);
+  });
+
+  const ledgerPayments: LedgerPayment[] = [
+    { id: 2, memberName: "Aden", year: 2026, month: 2, amount: 5000, trxCode: "TRX-20260215-AAAAA", paidAt: new Date(Date.UTC(2026, 1, 15, 3, 0)) },
+    { id: 1, memberName: "Achmad", year: 2026, month: 1, amount: 5000, trxCode: "IMP-202601-001", paidAt: new Date(Date.UTC(2025, 11, 31, 18, 0)) },
+  ];
+  const ledgerExpenses: LedgerExpense[] = [
+    { id: 1, expenseDate: "2026-02-15", category: "Santunan", description: "Anggota sakit, \"Pak Ali\"", amount: 3000, trxCode: "KLR-20260215-BBBBB" },
+  ];
+
+  await check("buku kas: terlama di atas, saldo berjalan, masuk lebih dulu di hari sama", () => {
+    const rows = buildLedger(ledgerPayments, ledgerExpenses);
+    assert.deepEqual(rows.map((r) => r.key), ["m1", "m2", "k1"]);
+    assert.equal(rows[0].date, "2026-01-01"); // 31 Des 18:00 UTC = 1 Jan WIB
+    assert.deepEqual(rows.map((r) => r.saldo), [5000, 10000, 7000]);
+    assert.equal(rows[0].uraian, "Iuran Achmad Januari 2026");
+    const t = ledgerTotals(rows);
+    assert.deepEqual(t, { masuk: 10000, keluar: 3000, selisih: 7000 });
+  });
+
+  await check("buku kas: penyaring tahun, bulan, jenis dan halaman", () => {
+    const rows = buildLedger(ledgerPayments, ledgerExpenses);
+    assert.equal(filterLedger(rows, { year: 2026, month: 2 }).length, 2);
+    assert.equal(filterLedger(rows, { type: "keluar" }).length, 1);
+    assert.equal(filterLedger(rows, { year: 2025 }).length, 0);
+    assert.equal(parseLedgerType("aneh"), "semua");
+    const items = Array.from({ length: 120 }, (_, i) => i);
+    const p1 = paginate(items, 1, 50);
+    const p3 = paginate(items, 99, 50);
+    assert.equal(p1.pages, 3);
+    assert.equal(p1.isLast, false);
+    assert.equal(p3.page, 3);
+    assert.equal(p3.isLast, true);
+    assert.equal(p3.items.length, 20);
+    assert.equal(paginate([], 1, 50).isLast, true);
+  });
+
+  await check("CSV: kutip, baris TOTAL hanya satu kali di akhir", () => {
+    const csv = toCsv(buildLedger(ledgerPayments, ledgerExpenses));
+    const lines = csv.trim().split("\r\n");
+    assert.equal(lines[0], "Tanggal,Jenis,Uraian,No. TRX,Masuk,Keluar,Saldo");
+    assert.equal(lines.length, 5);
+    assert.equal(lines.filter((l) => l.startsWith("TOTAL")).length, 1);
+    assert.equal(lines[4], "TOTAL,,,,10000,3000,7000");
+    assert.equal(lines[3].includes('"Santunan: Anggota sakit, ""Pak Ali"""'), true);
+  });
+
+  await check("PDF laporan: sah, banyak halaman, karakter aneh aman", async () => {
+    const many: LedgerPayment[] = Array.from({ length: 140 }, (_, i) => ({
+      id: i + 1,
+      memberName: i === 0 ? "Zoë ✓ Nama Sangat Panjang Sekali Untuk Menguji Pemotongan Teks Kolom" : `Anggota ${i}`,
+      year: 2026,
+      month: (i % 12) + 1,
+      amount: 5000,
+      trxCode: `IMP-2026${String((i % 12) + 1).padStart(2, "0")}-${String(i + 1).padStart(3, "0")}`,
+      paidAt: new Date(Date.UTC(2026, i % 12, 5)),
+    }));
+    const bytes = await buildReportPdf({
+      title: "Laporan Kas Ojol Sumenep",
+      subtitle: "Periode: 2026",
+      rows: buildLedger(many, ledgerExpenses),
+      generatedAt: "Dicetak uji",
+    });
+    assert.equal(Buffer.from(bytes.slice(0, 5)).toString("latin1"), "%PDF-");
+    const doc = await PDFDocument.load(bytes);
+    assert.equal(doc.getPageCount() >= 3, true);
+    assert.equal(toWinAnsi("Zoë ✓"), "Zoë ?");
+  });
+
+  await check("kas keluar: validasi, kode, dan tanggal WIB", () => {
+    const ok = validateExpenseInput({ tanggal: "2026-12-13", kategori: "Santunan", keterangan: "  Sakit   ", nominal: "Rp 150.000" });
+    assert.equal(ok.ok, true);
+    if (ok.ok) {
+      assert.equal(ok.value.amount, 150000);
+      assert.equal(ok.value.description, "Sakit");
+    }
+    assert.equal(validateExpenseInput({ tanggal: "2026-02-30", kategori: "Santunan", keterangan: "", nominal: "1000" }).ok, false);
+    assert.equal(validateExpenseInput({ tanggal: "", kategori: "Santunan", keterangan: "", nominal: "1000" }).ok, false);
+    assert.equal(validateExpenseInput({ tanggal: "2026-12-13", kategori: "Judi", keterangan: "", nominal: "1000" }).ok, false);
+    assert.equal(validateExpenseInput({ tanggal: "2026-12-13", kategori: "Lainnya", keterangan: "", nominal: "0" }).ok, false);
+    assert.equal(generateExpenseCode(new Date(Date.UTC(2026, 11, 13, 2, 0)), () => 0), "KLR-20261213-AAAAA");
+    assert.equal(wibDateString(new Date(Date.UTC(2026, 11, 31, 18, 0))), "2027-01-01");
+    assert.equal(formatDateTimeWib(new Date(Date.UTC(2026, 11, 12, 17, 35))), "13 Des 2026 00:35");
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

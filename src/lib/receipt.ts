@@ -17,13 +17,23 @@ export function formatDateId(date: Date): string {
   return `${p.d} ${MONTH_NAMES[p.m - 1]} ${p.y}`;
 }
 
-/** Kode transaksi: TRX-YYYYMMDD-XXXXX (tanggal WIB + 5 karakter acak). */
-export function generateTrxCode(now: Date, random: () => number = Math.random): string {
+/** Kode berawalan: PREFIX-YYYYMMDD-XXXXX (tanggal WIB + 5 karakter acak). */
+export function generateCode(prefix: string, now: Date, random: () => number = Math.random): string {
   const p = wibParts(now);
   const ymd = `${p.y}${String(p.m).padStart(2, "0")}${String(p.d).padStart(2, "0")}`;
   let suffix = "";
   for (let i = 0; i < 5; i += 1) suffix += TRX_CHARS[Math.floor(random() * TRX_CHARS.length)];
-  return `TRX-${ymd}-${suffix}`;
+  return `${prefix}-${ymd}-${suffix}`;
+}
+
+/** Kode transaksi iuran: TRX-YYYYMMDD-XXXXX. */
+export function generateTrxCode(now: Date, random: () => number = Math.random): string {
+  return generateCode("TRX", now, random);
+}
+
+/** Kode kas keluar: KLR-YYYYMMDD-XXXXX. */
+export function generateExpenseCode(now: Date, random: () => number = Math.random): string {
+  return generateCode("KLR", now, random);
 }
 
 /** Satu bulan memakai kode dasar; beberapa bulan diberi akhiran -1, -2, dst. (kode tiap baris harus unik). */
