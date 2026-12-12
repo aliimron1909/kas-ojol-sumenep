@@ -37,6 +37,7 @@ import { createRateLimiter } from "../src/lib/rate-limit";
 import {
   buildMatrix,
   computeDashboard,
+  computeTrend,
   countArrears,
   filterMatrix,
   jakartaYearMonth,
@@ -234,6 +235,17 @@ async function main() {
     assert.equal(d.trend[0].income, 10000);
     assert.equal(d.trend[2].expense, 20000);
     assert.equal(d.trend.length, 12);
+  });
+
+  await check("computeTrend: per tahun dipilih", () => {
+    const allPayments: PaymentRow[] = [...kasPayments, { memberId: 1, year: 2027, month: 6, amount: 7000 }];
+    const t2027 = computeTrend(allPayments, [{ expenseDate: "2027-06-02", amount: 1000 }, { expenseDate: "2026-06-02", amount: 9 }], 2027);
+    assert.equal(t2027[5].income, 7000);
+    assert.equal(t2027[5].expense, 1000);
+    assert.equal(t2027.reduce((s, p) => s + p.income, 0), 7000);
+    const t2025 = computeTrend(allPayments, [], 2025);
+    assert.equal(t2025[11].income, 5000);
+    assert.equal(computeTrend([], [], 2030).length, 12);
   });
 
   await check("anggota: nomor urut berikutnya dan validasi input", () => {

@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../components/AppShell";
 import QuickAdd from "../components/QuickAdd";
 import TrendChart from "../components/TrendChart";
 import { getSession } from "../lib/auth";
 import { formatRupiah } from "../lib/format";
-import { MONTH_NAMES, computeDashboard, jakartaYearMonth } from "../lib/kas";
+import { MONTH_NAMES, computeDashboard, computeTrend, jakartaYearMonth } from "../lib/kas";
 import { canMutate } from "../lib/permissions";
 import { loadExpenses, loadMembers, loadPayments, loadTotals } from "../lib/queries";
 
@@ -20,7 +21,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ tahun?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
 
@@ -39,6 +40,15 @@ export default async function Home() {
     totalExpense: totals.expense,
     now,
   });
+
+  // Grafik tren: tahun dipilih dengan panah kiri/kanan (bawaan: tahun berjalan).
+  const yearParam = Number((await searchParams).tahun);
+  const chartYear = Number.isInteger(yearParam) && yearParam >= 2000 && yearParam <= 2100 ? yearParam : now.year;
+  const [chartPayments, chartExpenses] =
+    chartYear === now.year ? [payments, expenses] : await Promise.all([loadPayments(chartYear), loadExpenses(chartYear)]);
+  const trend = computeTrend(chartPayments, chartExpenses, chartYear);
+  const canPrev = chartYear > 2000;
+  const canNext = chartYear < 2100;
 
   return (
     <AppShell session={session} active="dashboard">
@@ -62,9 +72,25 @@ export default async function Home() {
           />
         </section>
 
-        <section className="card p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Tren bulanan {now.year}</h2>
+        <section id="tren" className="card p-4">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              {canPrev ? (
+                <Link href={`/?tahun=${chartYear - 1}#tren`} scroll={false} aria-label={`Tahun ${chartYear - 1}`} className="arrow-btn">
+                  ‹
+                </Link>
+              ) : (
+                <span className="arrow-btn opacity-30">‹</span>
+              )}
+              <h2 className="min-w-[8.5rem] text-center text-sm font-semibold">Tren bulanan {chartYear}</h2>
+              {canNext ? (
+                <Link href={`/?tahun=${chartYear + 1}#tren`} scroll={false} aria-label={`Tahun ${chartYear + 1}`} className="arrow-btn">
+                  ›
+                </Link>
+              ) : (
+                <span className="arrow-btn opacity-30">›</span>
+              )}
+            </div>
             <p className="flex items-center gap-3 text-xs opacity-80">
               <span className="flex items-center gap-1">
                 <i className="inline-block h-2 w-2 rounded-sm" style={{ background: "var(--accent)" }} /> Masuk
@@ -74,7 +100,7 @@ export default async function Home() {
               </span>
             </p>
           </div>
-          <TrendChart data={d.trend} />
+          <TrendChart data={trend} />
         </section>
       </div>
       {canMutate(session.role) ? <QuickAdd /> : null}
