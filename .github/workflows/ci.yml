@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pasang dependensi
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "::warning::package-lock.json belum ada, dibuat otomatis"
+            npm install
+          fi
+
+      - name: Build (typecheck + build)
+        run: npm run build
+
+      - name: Verifikasi logika
+        run: npm run verify
+
+      - name: Simpan package-lock.json bila baru dibuat
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          if [ -n "$(git status --porcelain package-lock.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: kunci versi dependensi"
+            git push || echo "::warning::gagal push lockfile"
+          fi
