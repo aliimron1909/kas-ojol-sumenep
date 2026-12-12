@@ -1,0 +1,71 @@
+"use client";
+
+import { useActionState } from "react";
+import { MONTH_NAMES, MONTH_SHORT, shortAmount } from "../../../../lib/kas";
+import type { FormState } from "../../../actions";
+import { recordPaymentAction } from "../../iuran-actions";
+
+const initial: FormState = {};
+
+export default function PaymentForm({
+  memberId,
+  year,
+  paid,
+  defaultMonth,
+  defaultAmount,
+}: {
+  memberId: number;
+  year: number;
+  paid: Record<number, number>;
+  defaultMonth: number | null;
+  defaultAmount: number;
+}) {
+  const [state, action, pending] = useActionState(recordPaymentAction, initial);
+
+  return (
+    <form action={action} className="card flex flex-col gap-4 p-5">
+      <input type="hidden" name="memberId" value={memberId} />
+      <input type="hidden" name="year" value={year} />
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Pilih bulan yang dibayar</legend>
+        <div className="grid grid-cols-4 gap-2">
+          {MONTH_SHORT.map((label, i) => {
+            const month = i + 1;
+            const paidAmount = paid[month];
+            return paidAmount !== undefined ? (
+              <div key={label} className="month-chip month-chip-paid py-2 opacity-70" title={`${MONTH_NAMES[i]} sudah lunas`}>
+                <span className="text-[10px]">{label}</span>
+                <span className="text-xs font-semibold">✓ {shortAmount(paidAmount)}</span>
+              </div>
+            ) : (
+              <label key={label} className="month-chip cursor-pointer py-2 has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--ok-bg)]">
+                <input type="checkbox" name="bulan" value={month} defaultChecked={month === defaultMonth} className="sr-only" />
+                <span className="text-[10px] opacity-70">{label}</span>
+                <span className="text-xs font-semibold">Pilih</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <label className="flex flex-col gap-1 text-sm">
+        Nominal per bulan (Rp)
+        <input name="nominal" type="text" inputMode="numeric" defaultValue={String(defaultAmount)} className="field" />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Catatan (boleh dikosongkan)
+        <input name="catatan" type="text" maxLength={200} className="field" />
+      </label>
+
+      {state.error ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {state.error}
+        </p>
+      ) : null}
+      <button type="submit" disabled={pending} className="btn">
+        {pending ? "Menyimpan..." : "Simpan iuran"}
+      </button>
+    </form>
+  );
+}
