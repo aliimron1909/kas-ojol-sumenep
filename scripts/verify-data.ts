@@ -476,6 +476,14 @@ async function main() {
     assert.ok(!wf.includes("AUTH_SECRET"));
   });
 
+  await check("workflow pembuat kunci Android tidak menampilkan rahasia", () => {
+    const wf = readFileSync(".github/workflows/buat-kunci-android.yml", "utf8");
+    assert.ok(wf.includes("workflow_dispatch"));
+    assert.ok(wf.includes("add-mask"));
+    assert.ok(wf.includes("secrets.GH_PAT"));
+    assert.ok(!/echo[^\n]*\$PASS/.test(wf.replace("echo \"::add-mask::$PASS\"", "")));
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 
