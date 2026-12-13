@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { Role } from "./constants";
-import { ForbiddenError, assertCanMutate, canImport } from "./permissions";
+import { ForbiddenError, assertCanMutate, canImport, canReviewChangeRequests } from "./permissions";
 import { getAuthSecret, signToken, verifyToken } from "./session-token";
 
 export const SESSION_COOKIE = "kas_session";
@@ -55,6 +55,14 @@ export async function requireBendahara(): Promise<SessionUser> {
   const session = await getSession();
   assertCanMutate(session?.role);
   return session as SessionUser;
+}
+
+/** Peninjau usulan anggota: bendahara, ketua, pengawas, atau developer. Melempar ForbiddenError (401/403). */
+export async function requireReviewer(): Promise<SessionUser> {
+  const session = await getSession();
+  if (!session) throw new ForbiddenError(401);
+  if (!canReviewChangeRequests(session.role)) throw new ForbiddenError(403);
+  return session;
 }
 
 /** Khusus akun developer (mis. impor Excel). Melempar ForbiddenError (401/403). */

@@ -19,7 +19,7 @@ import {
   type YearMonth,
 } from "../../lib/kas";
 import { canImport, canMutate } from "../../lib/permissions";
-import { loadMembers, loadPayments, loadYears } from "../../lib/queries";
+import { countPendingChangeRequests, loadMembers, loadPayments, loadYears } from "../../lib/queries";
 import ImportPanel from "./import-panel";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +54,12 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
   const q = (sp.q ?? "").slice(0, 60);
   const canEdit = canMutate(session.role);
 
-  const [members, payments, years] = await Promise.all([loadMembers(), loadPayments(year), loadYears()]);
+  const [members, payments, years, pendingChanges] = await Promise.all([
+    loadMembers(),
+    loadPayments(year),
+    loadYears(),
+    countPendingChangeRequests(),
+  ]);
   const all = buildMatrix(members, payments, year, now);
   const rows = filterMatrix(all, { q, status, platform });
   const yearOptions = [...new Set([...years, now.year, year])].sort((a, b) => a - b);
@@ -66,11 +71,16 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl font-bold">Anggota dan iuran {year}</h1>
-          {canEdit ? (
-            <Link href="/anggota/baru" className="btn-small">
-              + Tambah
+          <div className="flex items-center gap-2">
+            <Link href="/usulan" className="btn-ghost">
+              Usulan{pendingChanges > 0 ? ` (${pendingChanges})` : ""}
             </Link>
-          ) : null}
+            {canEdit ? (
+              <Link href="/anggota/baru" className="btn-small">
+                + Tambah
+              </Link>
+            ) : null}
+          </div>
         </div>
 
         {canImport(session.role) ? <ImportPanel /> : null}

@@ -9,8 +9,9 @@ import { fileNameFromDisposition, publicLinkMessage, shareMessage, whatsappTextL
 import { LOCK_GRACE_MS, LOCK_INIT_SCRIPT, shouldLockOnResume, shouldLockOnStart } from "../src/lib/app-lock";
 import { buildArrearsList, generatePublicToken, isValidTokenShape, tokensEqual, totalOwed } from "../src/lib/transparency";
 import { buildMonthlyReport, parseMonthParam } from "../src/lib/monthly-report";
+import { describeChange, isNoChange, validateChangeRequest } from "../src/lib/change-request";
 import { signToken, verifyToken } from "../src/lib/session-token";
-import { ForbiddenError, assertCanMutate, canImport, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
+import { ForbiddenError, assertCanMutate, canImport, canMutate, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
   generateExpenseCode,
   baseTrxCode,
@@ -628,6 +629,34 @@ async function main() {
     assert.equal(rows[0].owed, 25000);
     assert.equal(totalOwed(rows), 60000);
     assert.ok(publicLinkMessage("https://x.id/terbuka/abc").endsWith("https://x.id/terbuka/abc"));
+  });
+
+  await check("usulan ubah data anggota: validasi, tanpa perubahan, dan ringkasan", () => {
+    const ok = validateChangeRequest({ memberId: "7", nama: "  Budi   Santoso ", whatsapp: "0812-3456-7890", note: " pindah HP " });
+    assert.ok(ok.ok);
+    if (ok.ok) {
+      assert.deepEqual(ok.value, { memberId: 7, nama: "Budi Santoso", whatsapp: "6281234567890", note: "pindah HP" });
+    }
+    const onlyWa = validateChangeRequest({ memberId: 1, nama: "", whatsapp: "081234567890", note: "" });
+    assert.ok(onlyWa.ok && onlyWa.value.nama === null);
+    assert.equal(validateChangeRequest({ memberId: 1, nama: "", whatsapp: "", note: "" }).ok, false);
+    assert.equal(validateChangeRequest({ memberId: 0, nama: "Budi", whatsapp: "", note: "" }).ok, false);
+    assert.equal(validateChangeRequest({ memberId: 1, nama: "B", whatsapp: "", note: "" }).ok, false);
+    assert.equal(validateChangeRequest({ memberId: 1, nama: "", whatsapp: "123", note: "" }).ok, false);
+    assert.equal(validateChangeRequest({ memberId: 1, nama: "Budi", whatsapp: "", note: "x".repeat(201) }).ok, false);
+    const cur = { nama: "Budi", whatsappNumber: "6281200000000" };
+    assert.equal(isNoChange(cur, { nama: "Budi", whatsapp: null }), true);
+    assert.equal(isNoChange(cur, { nama: null, whatsapp: "6281200000000" }), true);
+    assert.equal(isNoChange(cur, { nama: "Budi Santoso", whatsapp: null }), false);
+    assert.equal(
+      describeChange(cur, { nama: "Budi Santoso", whatsapp: "6281234567890" }),
+      'nama "Budi" menjadi "Budi Santoso" dan nomor WhatsApp 6281200000000 menjadi 6281234567890',
+    );
+    for (const role of ["bendahara", "ketua", "pengawas", "developer"] as const) assert.equal(canReviewChangeRequests(role), true, role);
+    assert.equal(canReviewChangeRequests(null), false);
+    assert.equal(canReviewChangeRequests(undefined), false);
+    assert.equal(canMutate("ketua"), false);
+    assert.ok(readFileSync("src/app/usulan/actions.ts", "utf8").includes("requireReviewer"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

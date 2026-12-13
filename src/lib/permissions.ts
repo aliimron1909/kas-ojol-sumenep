@@ -21,6 +21,14 @@ export function canImport(role: Role | null | undefined): boolean {
   return role === "developer";
 }
 
+/**
+ * Usulan ganti nama/nomor WhatsApp dari anggota boleh disetujui atau ditolak oleh salah satu dari
+ * empat akun: bendahara, ketua, pengawas, atau developer. Keputusan tercatat di log audit beserta perannya.
+ */
+export function canReviewChangeRequests(role: Role | null | undefined): boolean {
+  return role === "bendahara" || role === "ketua" || role === "pengawas" || role === "developer";
+}
+
 /** Status HTTP untuk percobaan mengubah data: 200 diizinkan, 401 belum masuk, 403 ditolak. */
 export function guardMutation(role: Role | null | undefined): 200 | 401 | 403 {
   if (!role) return 401;

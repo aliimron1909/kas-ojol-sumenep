@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import ThemeToggle from "../../../components/ThemeToggle";
 import TrendChart from "../../../components/TrendChart";
@@ -144,6 +145,10 @@ export default async function KasTerbukaPage({ params }: { params: Promise<{ tok
           </>
         )}
       </section>
+
+      <Link href={`/terbuka/${token}/usulan`} className="btn-ghost self-center">
+        Usulkan ganti nama atau nomor WhatsApp
+      </Link>
 
       <p className="pb-4 text-center text-xs opacity-50">
         Halaman ini hanya untuk anggota Kas Ojol Sumenep. Jangan sebarkan tautannya ke luar komunitas.
