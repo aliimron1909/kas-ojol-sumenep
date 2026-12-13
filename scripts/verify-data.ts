@@ -8,6 +8,7 @@ import { cleanBody, isNewerBuild, isUserFacing, parseReleaseTag, splitTitle } fr
 import { fileNameFromDisposition, publicLinkMessage, shareMessage, whatsappTextLink } from "../src/lib/export-share";
 import { LOCK_GRACE_MS, LOCK_INIT_SCRIPT, shouldLockOnResume, shouldLockOnStart } from "../src/lib/app-lock";
 import { buildArrearsList, generatePublicToken, isValidTokenShape, tokensEqual, totalOwed } from "../src/lib/transparency";
+import { buildMonthlyReport, parseMonthParam } from "../src/lib/monthly-report";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -110,6 +111,41 @@ async function main() {
     assert.equal(normalizeWhatsapp("0812-3456-7890"), "6281234567890");
     assert.equal(normalizeWhatsapp("+62 812 3456 7890"), "6281234567890");
     assert.equal(normalizeWhatsapp("81234567890"), "6281234567890");
+  });
+
+  await check("laporan bulanan: saldo akhir bulan, rincian kas keluar, dan penunggak nama lengkap", () => {
+    assert.deepEqual(parseMonthParam("2026-12"), { year: 2026, month: 12 });
+    assert.equal(parseMonthParam("2026-13"), null);
+    assert.equal(parseMonthParam(undefined), null);
+    const row = (key: string, date: string, type: "masuk" | "keluar", uraian: string, amount: number, saldo: number) => ({
+      key, date, type, uraian, trxCode: key, amount, saldo, refId: 1,
+    });
+    const ledger = [
+      row("a", "2026-11-10", "masuk", "Iuran A", 100000, 100000),
+      row("b", "2026-12-02", "masuk", "Iuran B", 5000, 105000),
+      row("c", "2026-12-05", "keluar", "Santunan: Anggota sakit", 25000, 80000),
+      row("d", "2027-01-03", "masuk", "Iuran C", 5000, 85000),
+    ];
+    const base = { whatsappNumber: null, platform: "lainnya" as const, months: [], total: 0, paidCount: 0 };
+    const matrix = [
+      { ...base, id: 1, nomorUrut: 1, nama: "Achmad Fauzi", isActive: true, arrears: 2 },
+      { ...base, id: 2, nomorUrut: 2, nama: "Budi Santoso", isActive: true, arrears: 4 },
+      { ...base, id: 3, nomorUrut: 3, nama: "Citra Nonaktif", isActive: false, arrears: 9 },
+    ];
+    const r = buildMonthlyReport({ year: 2026, month: 12, ledger, matrix });
+    assert.equal(r.saldoAkhir, 80000);
+    assert.equal(r.masuk, 5000);
+    assert.equal(r.keluar, 25000);
+    assert.equal(r.arrearsCount, 2);
+    assert.ok(r.text.includes("*LAPORAN KAS OJOL SUMENEP*") && r.text.includes("Desember 2026"));
+    assert.ok(r.text.includes("Santunan: Anggota sakit: Rp 25.000"));
+    assert.ok(r.text.indexOf("Budi Santoso") < r.text.indexOf("Achmad Fauzi"));
+    assert.ok(!r.text.includes("Citra Nonaktif"));
+    assert.ok(r.text.includes("Total sekitar Rp 30.000"));
+    const nov = buildMonthlyReport({ year: 2026, month: 11, ledger, matrix: [] });
+    assert.equal(nov.saldoAkhir, 100000);
+    assert.ok(nov.text.includes("Semua anggota aktif sudah lunas."));
+    assert.ok(readFileSync("android-native-patch/java/RfFilePlugin.java", "utf8").includes("public void shareText("));
   });
 
   await check("normalizeWhatsapp menolak nomor kosong atau tidak masuk akal", () => {
