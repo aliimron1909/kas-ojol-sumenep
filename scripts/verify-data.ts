@@ -441,6 +441,22 @@ async function main() {
     assert.ok(existsSync("public/offline.html"));
   });
 
+  await check("ikon aplikasi ada dengan ukuran PNG yang benar dan favicon valid", () => {
+    const pngSize = (path: string) => {
+      const buf = readFileSync(path);
+      assert.equal(buf.subarray(1, 4).toString("ascii"), "PNG");
+      return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    };
+    assert.deepEqual(pngSize("public/icons/icon-192.png"), [192, 192]);
+    assert.deepEqual(pngSize("public/icons/icon-512.png"), [512, 512]);
+    assert.deepEqual(pngSize("public/icons/maskable-512.png"), [512, 512]);
+    assert.deepEqual(pngSize("public/icons/apple-icon.png"), [180, 180]);
+    const ico = readFileSync("public/favicon.ico");
+    assert.equal(ico.readUInt16LE(0), 0);
+    assert.equal(ico.readUInt16LE(2), 1);
+    assert.equal(ico.readUInt16LE(4), 3);
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 
