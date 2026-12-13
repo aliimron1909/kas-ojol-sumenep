@@ -13,6 +13,7 @@ import { describeChange, isNoChange, validateChangeRequest } from "../src/lib/ch
 import { validateAvatarDataUrl, AVATAR_PREFIX } from "../src/lib/avatar";
 import { ROLE_LABEL, canChangeUsername, checkAccountChange, validateDisplayName, validateUsername, parseRole, validateNewAccount } from "../src/lib/account";
 import { reminderLink, reminderMessage } from "../src/lib/reminder";
+import { installMode } from "../src/lib/install-prompt";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -720,6 +721,18 @@ async function main() {
     assert.equal(validateAvatarDataUrl(AVATAR_PREFIX + "/9j/!!!!").ok, false);
     assert.equal(validateAvatarDataUrl(AVATAR_PREFIX + "/9j/" + "A".repeat(4 * 60000)).ok, false);
     assert.equal(validateAvatarDataUrl(null).ok, false);
+  }
+
+  // Saran pasang aplikasi
+  {
+    const androidUa = "Mozilla/5.0 (Linux; Android 14; Redmi) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36";
+    const iphoneUa = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1";
+    const desktopUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36";
+    assert.equal(installMode(androidUa, false, false), "apk");
+    assert.equal(installMode(iphoneUa, false, false), "ios");
+    assert.equal(installMode(desktopUa, false, false), "none");
+    assert.equal(installMode(androidUa, true, false), "none");
+    assert.equal(installMode(androidUa, false, true), "none");
   }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

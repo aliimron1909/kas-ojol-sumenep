@@ -1,0 +1,114 @@
+import { formatRupiah } from "../lib/format";
+import { MONTH_NAMES, buildMatrix, computeDashboard, jakartaYearMonth } from "../lib/kas";
+import { formatShortDate } from "../lib/ledger";
+import { loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals } from "../lib/queries";
+import { buildArrearsList, totalOwed } from "../lib/transparency";
+import TrendChart from "./TrendChart";
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="card p-4">
+      <p className="text-xs opacity-70">{label}</p>
+      <p className="mt-1 text-lg font-bold">{value}</p>
+      {hint ? <p className="mt-0.5 text-xs opacity-60">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** Ringkasan kas untuk umum: saldo, tren, kas keluar, dan daftar penunggak (nama lengkap). Dipakai beranda dan Kas Terbuka. */
+export default async function PublicSummary() {
+  const now = jakartaYearMonth(new Date());
+  const [members, payments, expenses, totals, recent] = await Promise.all([
+    loadMembers(),
+    loadPayments(now.year),
+    loadExpenses(now.year),
+    loadTotals(),
+    loadRecentExpenses(30),
+  ]);
+  const d = computeDashboard({
+    members,
+    payments,
+    expenses,
+    totalIncome: totals.income,
+    totalExpense: totals.expense,
+    now,
+  });
+  const arrears = buildArrearsList(buildMatrix(members, payments, now.year, now));
+
+  return (
+    <>
+      <section className="card p-5">
+        <p className="text-sm opacity-70">Saldo kas saat ini</p>
+        <p className="mt-1 text-3xl font-bold">{formatRupiah(d.saldo)}</p>
+        <p className="mt-1 text-xs opacity-60">
+          Pemasukan iuran dikurangi seluruh kas keluar. Per {formatShortDate(new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10))}.
+        </p>
+      </section>
+
+      <section className="grid grid-cols-2 gap-3">
+        <Stat label="Total pemasukan iuran" value={formatRupiah(d.totalIncome)} />
+        <Stat label="Total kas keluar" value={formatRupiah(d.totalExpense)} />
+        <Stat label={`Pemasukan ${MONTH_NAMES[now.month - 1]}`} value={formatRupiah(d.incomeThisMonth)} />
+        <Stat
+          label="Lunas bulan ini"
+          value={`${d.lunasThisMonth} dari ${d.activeCount}`}
+          hint={`${d.menunggakThisMonth} anggota belum bayar`}
+        />
+      </section>
+
+      <section className="card p-4">
+        <h2 className="mb-2 text-sm font-semibold">Tren bulanan {now.year}</h2>
+        <TrendChart data={d.trend} />
+      </section>
+
+      <section className="card p-4">
+        <h2 className="text-sm font-semibold">Penggunaan kas (kas keluar)</h2>
+        {recent.length === 0 ? (
+          <p className="mt-2 text-sm opacity-70">Belum ada kas keluar.</p>
+        ) : (
+          <ul className="mt-2 flex flex-col divide-y" style={{ borderColor: "var(--border)" }}>
+            {recent.map((e) => (
+              <li key={e.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">{e.category}</p>
+                  <p className="text-xs opacity-60">
+                    {formatShortDate(e.expenseDate)}
+                    {e.description ? ` · ${e.description}` : ""}
+                  </p>
+                </div>
+                <p className="shrink-0 font-semibold" style={{ color: "var(--warn)" }}>
+                  -{formatRupiah(e.amount)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card p-4">
+        <h2 className="text-sm font-semibold">Iuran belum dibayar ({MONTH_NAMES[0]} - {MONTH_NAMES[now.month - 1]} {now.year})</h2>
+        {arrears.length === 0 ? (
+          <p className="mt-2 text-sm opacity-70">Semua anggota aktif sudah lunas.</p>
+        ) : (
+          <>
+            <p className="mt-1 text-xs opacity-60">
+              {arrears.length} anggota · total sekitar {formatRupiah(totalOwed(arrears))}
+            </p>
+            <ul className="mt-2 flex flex-col divide-y" style={{ borderColor: "var(--border)" }}>
+              {arrears.map((r) => (
+                <li key={r.nomorUrut} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <span className="min-w-0 truncate">
+                    {r.nomorUrut}. {r.nama}
+                  </span>
+                  <span className="badge badge-warn shrink-0">
+                    {r.months} bln · {formatRupiah(r.owed)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
