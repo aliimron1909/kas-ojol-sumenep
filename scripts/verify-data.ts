@@ -557,6 +557,19 @@ async function main() {
     assert.ok(readFileSync("src/app/layout.tsx", "utf8").includes("<AppLock />"));
   });
 
+  await check("pembaruan dalam aplikasi: plugin unduh dan pasang, izin, dan batas alamat", () => {
+    const plugin = readFileSync("android-native-patch/java/RfUpdatePlugin.java", "utf8");
+    assert.ok(plugin.includes('name = "RfUpdate"'));
+    assert.ok(plugin.includes("https://github.com/aliimron1909/kas-ojol-sumenep/releases/download/"));
+    assert.ok(plugin.includes("canRequestPackageInstalls"));
+    const wf = readFileSync(".github/workflows/native.yml", "utf8");
+    assert.ok(wf.includes("REQUEST_INSTALL_PACKAGES"));
+    assert.ok(wf.includes("rf_updates"));
+    assert.ok(readFileSync("android-native-patch/java/MainActivity.java", "utf8").includes("RfUpdatePlugin"));
+    const banner = readFileSync("src/components/UpdateBanner.tsx", "utf8");
+    assert.ok(banner.includes('"RfUpdate", "start"') && banner.includes('"RfUpdate", "install"'));
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 
