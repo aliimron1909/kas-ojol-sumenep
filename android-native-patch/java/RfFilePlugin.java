@@ -48,6 +48,62 @@ public class RfFilePlugin extends Plugin {
         }
     }
 
+    /** Membagikan berkas lewat menu Android; whatsapp=true mencoba langsung ke WhatsApp dulu. */
+    @PluginMethod
+    public void share(PluginCall call) {
+        String data = call.getString("data", "");
+        String mime = call.getString("mime", "application/octet-stream");
+        String name = safeName(call.getString("name", "kas-ojol.bin"));
+        String text = call.getString("text", "");
+        boolean whatsapp = Boolean.TRUE.equals(call.getBoolean("whatsapp", false));
+        if (data == null || data.isEmpty()) {
+            call.reject("Berkas kosong.");
+            return;
+        }
+        try {
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            Context context = getContext();
+            File dir = new File(context.getCacheDir(), "exports");
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File file = new File(dir, name);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(bytes);
+            }
+            Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", file);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(mime);
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            boolean direct = false;
+            if (whatsapp) {
+                for (String pkg : new String[] {"com.whatsapp", "com.whatsapp.w4b"}) {
+                    Intent targeted = new Intent(send);
+                    targeted.setPackage(pkg);
+                    targeted.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        context.startActivity(targeted);
+                        direct = true;
+                        break;
+                    } catch (Exception ignored) {
+                        // WhatsApp tidak terpasang: coba berikutnya, lalu menu bagikan.
+                    }
+                }
+            }
+            if (!direct) {
+                Intent chooser = Intent.createChooser(send, "Bagikan " + name);
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(chooser);
+            }
+            JSObject result = new JSObject();
+            result.put("direct", direct);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject(e.getMessage() == null ? "Gagal membagikan berkas." : e.getMessage());
+        }
+    }
+
     static String safeName(String name) {
         return name.replaceAll("[\\\\/:*?\"<>|]", "_");
     }
