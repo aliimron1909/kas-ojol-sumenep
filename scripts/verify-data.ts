@@ -88,6 +88,15 @@ async function main() {
     assert.equal(formatRupiah(-25000), "-Rp 25.000");
   });
 
+  await check("AppShell: header kapsul, menu bawah berikon, dan tombol aksi tema", () => {
+    const shell = readFileSync("src/components/AppShell.tsx", "utf8");
+    for (const key of ["dashboard", "anggota", "riwayat", "audit", "akun"]) assert.ok(shell.includes(`key: "${key}"`), key);
+    assert.ok(shell.includes("glass-strong"));
+    assert.ok(shell.includes("rounded-full"));
+    assert.ok(shell.includes("ThemeToggle compact"));
+    assert.ok(readFileSync("src/app/globals.css", "utf8").includes(".glass-strong"));
+  });
+
   await check("normalizeWhatsapp mengubah 08... menjadi 628...", () => {
     assert.equal(normalizeWhatsapp("0812-3456-7890"), "6281234567890");
     assert.equal(normalizeWhatsapp("+62 812 3456 7890"), "6281234567890");

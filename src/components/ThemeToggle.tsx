@@ -54,7 +54,7 @@ function ModeIcon({ mode }: { mode: ThemeMode }) {
   );
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [mode, setMode] = useState<ThemeMode>("auto");
 
   useEffect(() => {
@@ -93,12 +93,12 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={cycle}
-      className="btn-ghost inline-flex items-center gap-1.5"
+      className={compact ? "icon-btn" : "btn-ghost inline-flex items-center gap-1.5"}
       aria-label={`Tema: ${MODE_LABEL[mode]}. Ketuk untuk mengganti.`}
       title={`Tema: ${MODE_LABEL[mode]}`}
     >
       <ModeIcon mode={mode} />
-      <span className="text-xs">{MODE_LABEL[mode]}</span>
+      {compact ? null : <span className="text-xs">{MODE_LABEL[mode]}</span>}
     </button>
   );
 }
