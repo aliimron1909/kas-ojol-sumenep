@@ -3,6 +3,7 @@ import { logoutAction } from "../app/actions";
 import type { SessionUser } from "../lib/auth";
 import { APP_NAME } from "../lib/constants";
 import ThemeToggle from "./ThemeToggle";
+import UpdateBanner from "./UpdateBanner";
 
 const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas", developer: "Developer" } as const;
 const NAV = [
@@ -49,7 +50,10 @@ export default function AppShell({
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-4 py-4">{children}</div>
+      <div className="mx-auto max-w-5xl px-4 py-4">
+        <UpdateBanner />
+        {children}
+      </div>
 
       <nav className="glass-bar fixed inset-x-0 bottom-0 z-20 border-t" aria-label="Menu utama">
         <div className="mx-auto flex max-w-5xl">

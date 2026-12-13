@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "../../lib/auth";
+import { APP_VERSION } from "../../lib/constants";
 import PasswordForm from "./password-form";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,12 @@ export default async function ChangePasswordPage() {
         <p className="mt-1 text-sm opacity-70">Akun: {session.username}</p>
       </div>
       <PasswordForm />
+      <div className="card flex items-center justify-between gap-3 p-4 text-sm">
+        <span>Versi aplikasi {APP_VERSION}</span>
+        <Link href="/changelog" className="btn-ghost">
+          Apa yang baru
+        </Link>
+      </div>
       <Link href="/" className="text-center text-sm underline">
         Kembali
       </Link>

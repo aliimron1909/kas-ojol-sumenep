@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import { formatRupiah, normalizeWhatsapp } from "../src/lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
 import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook } from "../src/lib/import-xlsx";
+import { cleanBody, isNewerBuild, isUserFacing, parseReleaseTag, splitTitle } from "../src/lib/changelog";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -482,6 +483,24 @@ async function main() {
     assert.ok(wf.includes("add-mask"));
     assert.ok(wf.includes("secrets.GH_PAT"));
     assert.ok(!/echo[^\n]*\$PASS/.test(wf.replace("echo \"::add-mask::$PASS\"", "")));
+  });
+
+  await check("changelog: judul, deskripsi bersih, tag rilis, dan perbandingan versi", () => {
+    assert.deepEqual(splitTitle("feat: tema Liquid Glass"), { kind: "feat", text: "Tema Liquid Glass" });
+    assert.deepEqual(splitTitle("fix(ui): perbaiki tombol"), { kind: "fix", text: "Perbaiki tombol" });
+    assert.deepEqual(splitTitle("Judul bebas"), { kind: "chore", text: "Judul bebas" });
+    const body = "Tampilan baru.\n\nClaude-Session: https://claude.ai/x\nCo-Authored-By: Claude <a@b>\n🤖 Generated\n\n\n\nSelesai.";
+    assert.equal(cleanBody(body), "Tampilan baru.\n\nSelesai.");
+    assert.equal(cleanBody(null), "");
+    assert.deepEqual(parseReleaseTag("native-v1.2.0-12"), { version: "1.2.0", run: 12, versionCode: 212 });
+    assert.equal(parseReleaseTag("v1.0.0"), null);
+    assert.equal(isNewerBuild(212, 213), true);
+    assert.equal(isNewerBuild(213, 213), false);
+    assert.equal(isNewerBuild(300, 213), false);
+    assert.equal(isNewerBuild(Number.NaN, 213), false);
+    assert.equal(isUserFacing("chore: versi 1.0.0"), false);
+    assert.equal(isUserFacing("feat: fitur baru"), true);
+    assert.ok(readFileSync("android-native-patch/java/RfAppPlugin.java", "utf8").includes('name = "RfApp"'));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

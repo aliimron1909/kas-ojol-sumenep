@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(RfSystemBarsPlugin.class);
         registerPlugin(RfFilePlugin.class);
+        registerPlugin(RfAppPlugin.class);
         super.onCreate(savedInstanceState);
 
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
