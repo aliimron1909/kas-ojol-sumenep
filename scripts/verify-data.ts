@@ -98,6 +98,12 @@ async function main() {
     assert.ok(readFileSync("src/app/globals.css", "utf8").includes(".glass-strong"));
   });
 
+  await check("AppShell: ruang atas seukuran status bar agar header tidak menutupi isi", () => {
+    const shell = readFileSync("src/components/AppShell.tsx", "utf8");
+    assert.ok(shell.includes('paddingTop: "var(--sat)"'));
+    assert.ok(shell.includes('top: "var(--sat)"'));
+  });
+
   await check("normalizeWhatsapp mengubah 08... menjadi 628...", () => {
     assert.equal(normalizeWhatsapp("0812-3456-7890"), "6281234567890");
     assert.equal(normalizeWhatsapp("+62 812 3456 7890"), "6281234567890");

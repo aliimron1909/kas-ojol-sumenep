@@ -96,7 +96,7 @@ export default function AppShell({
 }) {
   const title = NAV.find((n) => n.key === active)?.title ?? "Kas Ojol";
   return (
-    <div className="min-h-screen" style={{ paddingBottom: "calc(7rem + var(--sab))" }}>
+    <div className="min-h-screen" style={{ paddingTop: "var(--sat)", paddingBottom: "calc(7rem + var(--sab))" }}>
       <div className="status-scrim" aria-hidden="true" />
       <NativeInsets />
       <header className="sticky z-20 px-3 pt-2" style={{ top: "var(--sat)" }}>
