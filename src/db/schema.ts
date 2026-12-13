@@ -102,3 +102,12 @@ export const memberChangeRequests = pgTable(
   },
   (t) => [index("member_change_requests_status_idx").on(t.status)],
 );
+
+/** Foto profil akun (JPEG kecil, base64). Tabel terpisah agar tabel users tidak berubah. */
+export const userAvatars = pgTable("user_avatars", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  data: text("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

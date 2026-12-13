@@ -4,6 +4,7 @@ import type { SessionUser } from "../lib/auth";
 import ThemeToggle from "./ThemeToggle";
 import NativeInsets from "./NativeInsets";
 import UpdateBanner from "./UpdateBanner";
+import UserAvatar from "./UserAvatar";
 
 const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas", developer: "Developer" } as const;
 const NAV = [
@@ -71,7 +72,7 @@ function Icon({ children, size = 20 }: { children: React.ReactNode; size?: numbe
   );
 }
 
-function initials(name: string): string {
+export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
@@ -122,11 +123,11 @@ export default function AppShell({
             </form>
             <Link
               href="/ubah-password"
-              className="avatar"
+              className="shrink-0"
               aria-label={`Akun ${session.name} (${ROLE_LABEL[session.role]})`}
               title={`${session.name} (${ROLE_LABEL[session.role]})`}
             >
-              {initials(session.name)}
+              <UserAvatar userId={session.id} initials={initials(session.name)} />
             </Link>
           </div>
         </div>

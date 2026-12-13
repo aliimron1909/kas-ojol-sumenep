@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
-import { ROLE_LABEL } from "../../lib/account";
+import { ROLE_LABEL, canChangeUsername } from "../../lib/account";
 import { getSession } from "../../lib/auth";
 import { ROLES } from "../../lib/constants";
 import { getDb, schema } from "../../db/client";
 import { canImport } from "../../lib/permissions";
 import { changeRoleAction, toggleActiveAction } from "./actions";
-import { CreateAccountForm, ResetPasswordForm } from "./forms";
+import { CreateAccountForm, RenameUsernameForm, ResetPasswordForm } from "./forms";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +70,7 @@ export default async function KelolaAkunPage() {
                   </button>
                 </form>
               </div>
+              {canChangeUsername(u.role) ? <RenameUsernameForm id={u.id} username={u.username} /> : null}
               <ResetPasswordForm id={u.id} />
             </li>
           ))}
