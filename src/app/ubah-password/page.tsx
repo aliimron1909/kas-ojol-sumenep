@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell, { initials } from "../../components/AppShell";
 import LockToggle from "../../components/LockToggle";
-import ProfileForms from "../../components/ProfileForms";
+import AccountCard from "../../components/AccountCard";
 import PublicLinkCard from "../../components/PublicLinkCard";
+import VersionCard from "../../components/VersionCard";
 import ThemeToggle from "../../components/ThemeToggle";
 import { ROLE_LABEL, canChangeUsername } from "../../lib/account";
 import { getSession } from "../../lib/auth";
@@ -34,27 +35,23 @@ export default async function AkunPage() {
   return (
     <AppShell session={session} active="akun">
       <div className="mx-auto flex max-w-md flex-col gap-4">
-        <section className="card flex items-center justify-between gap-3 p-4">
-          <div className="min-w-0">
-            <p className="truncate text-lg font-bold">{session.name}</p>
-            <p className="text-sm opacity-70">
-              @{session.username} · {ROLE_LABEL[session.role]}
-            </p>
-          </div>
-          <form action={logoutAction}>
-            <button type="submit" className="btn-ghost">
-              Keluar
-            </button>
-          </form>
-        </section>
-
-        <ProfileForms
+        <AccountCard
           userId={session.id}
           initials={initials(session.name)}
           name={session.name}
           username={session.username}
           canEditUsername={canChangeUsername(session.role)}
-        />
+          roleLabel={ROLE_LABEL[session.role]}
+          logoutSlot={
+            <form action={logoutAction}>
+              <button type="submit" className="btn-ghost">
+                Keluar
+              </button>
+            </form>
+          }
+        >
+          <PasswordForm />
+        </AccountCard>
 
         <section className="card flex flex-col p-2 text-sm">
           <Link href="/tunggakan" className="rounded-lg px-3 py-3 font-medium">
@@ -81,15 +78,7 @@ export default async function AkunPage() {
         <LockToggle />
         {canMutate(session.role) ? <PublicLinkCard url={publicUrl} /> : null}
 
-        <h2 className="mt-2 text-sm font-semibold">Ubah kata sandi</h2>
-        <PasswordForm />
-
-        <section className="card flex items-center justify-between gap-3 p-4 text-sm">
-          <span>Versi aplikasi {APP_VERSION}</span>
-          <Link href="/changelog" className="btn-ghost">
-            Apa yang baru
-          </Link>
-        </section>
+        <VersionCard version={APP_VERSION} />
       </div>
     </AppShell>
   );
