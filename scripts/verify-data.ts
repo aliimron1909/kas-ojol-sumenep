@@ -15,6 +15,7 @@ import { ROLE_LABEL, canChangeUsername, checkAccountChange, validateDisplayName,
 import { reminderLink, reminderMessage } from "../src/lib/reminder";
 import { installMode } from "../src/lib/install-prompt";
 import { axisLabel, clampChartYear, niceScale } from "../src/lib/chart";
+import { arrearsHue, arrearsTone } from "../src/lib/arrears-color";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -754,6 +755,18 @@ async function main() {
     assert.equal(clampChartYear(2020, 2026, 2025), 2025);
     assert.equal(clampChartYear(Number.NaN, 2026, 2025), 2026);
     assert.equal(clampChartYear(2026, 2026, 2030), 2026);
+  }
+
+  // Warna tunggakan
+  {
+    assert.equal(arrearsHue(1, 6), 52);
+    assert.equal(arrearsHue(6, 6), 0);
+    assert.ok(arrearsHue(3, 6) < arrearsHue(2, 6));
+    assert.equal(arrearsHue(1, 1), 52);
+    assert.equal(arrearsHue(5, 1), 52);
+    assert.equal(arrearsHue(99, 6), 0);
+    assert.ok(arrearsTone(2, 6).bg.startsWith("hsla("));
+    assert.notEqual(arrearsTone(1, 6).stripe, arrearsTone(6, 6).stripe);
   }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

@@ -6,7 +6,6 @@ import PublicSummary from "../components/PublicSummary";
 import ThemeToggle from "../components/ThemeToggle";
 import QuickAdd from "../components/QuickAdd";
 import TrendChart from "../components/TrendChart";
-import TrendTable from "../components/TrendTable";
 import { clampChartYear } from "../lib/chart";
 import { getSession } from "../lib/auth";
 import { fetchLatestApk } from "../lib/github";
@@ -136,8 +135,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
               </span>
             </p>
           </div>
-          <TrendChart data={trend} />
-          <TrendTable data={trend} upToMonth={chartYear === now.year ? now.month : 12} />
+          <TrendChart key={chartYear} data={trend} year={chartYear} initialMonth={chartYear === now.year ? now.month : 0} />
         </section>
       </div>
       {canMutate(session.role) ? <QuickAdd /> : null}

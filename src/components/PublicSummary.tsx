@@ -1,10 +1,10 @@
 import { formatRupiah } from "../lib/format";
-import { MONTH_NAMES, buildMatrix, computeDashboard, jakartaYearMonth } from "../lib/kas";
+import { DEFAULT_MONTHLY_AMOUNT, MONTH_NAMES, buildMatrix, computeDashboard, jakartaYearMonth } from "../lib/kas";
 import { formatShortDate } from "../lib/ledger";
 import { loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals } from "../lib/queries";
+import { arrearsTone } from "../lib/arrears-color";
 import { buildArrearsList, totalOwed } from "../lib/transparency";
 import TrendChart from "./TrendChart";
-import TrendTable from "./TrendTable";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -34,7 +34,10 @@ export default async function PublicSummary() {
     totalExpense: totals.expense,
     now,
   });
-  const arrears = buildArrearsList(buildMatrix(members, payments, now.year, now));
+  const matrix = buildMatrix(members, payments, now.year, now);
+  const arrears = buildArrearsList(matrix);
+  const activeRows = matrix.filter((m) => m.isActive);
+  const maxArrears = Math.max(1, ...activeRows.map((m) => m.arrears));
 
   return (
     <>
@@ -59,8 +62,7 @@ export default async function PublicSummary() {
 
       <section className="card p-4">
         <h2 className="mb-2 text-sm font-semibold">Tren bulanan {now.year}</h2>
-        <TrendChart data={d.trend} />
-        <TrendTable data={d.trend} upToMonth={now.month} />
+        <TrendChart data={d.trend} year={now.year} initialMonth={now.month} />
       </section>
 
       <section className="card p-4">
@@ -88,28 +90,48 @@ export default async function PublicSummary() {
       </section>
 
       <section className="card p-4">
-        <h2 className="text-sm font-semibold">Iuran belum dibayar ({MONTH_NAMES[0]} - {MONTH_NAMES[now.month - 1]} {now.year})</h2>
-        {arrears.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">Semua anggota aktif sudah lunas.</p>
-        ) : (
-          <>
-            <p className="mt-1 text-xs opacity-60">
-              {arrears.length} anggota · total sekitar {formatRupiah(totalOwed(arrears))}
-            </p>
-            <ul className="mt-2 flex flex-col divide-y" style={{ borderColor: "var(--border)" }}>
-              {arrears.map((r) => (
-                <li key={r.nomorUrut} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate">
-                    {r.nomorUrut}. {r.nama}
+        <h2 className="text-sm font-semibold">
+          Daftar anggota ({MONTH_NAMES[0]} - {MONTH_NAMES[now.month - 1]} {now.year})
+        </h2>
+        <p className="mt-1 text-xs opacity-60">
+          {activeRows.length} anggota aktif · {activeRows.length - arrears.length} lunas · {arrears.length} menunggak
+          {arrears.length > 0 ? ` · total sekitar ${formatRupiah(totalOwed(arrears))}` : ""}
+        </p>
+        {arrears.length > 0 ? (
+          <div className="mt-2 flex items-center gap-2 text-xs opacity-80">
+            <span>Tunggakan:</span>
+            <span>sedikit</span>
+            <i
+              className="inline-block h-2 w-24 rounded-full"
+              style={{ background: "linear-gradient(90deg, hsl(52,90%,50%), hsl(26,90%,50%), hsl(0,90%,50%))" }}
+            />
+            <span>lama</span>
+          </div>
+        ) : null}
+        <ul className="mt-2 flex flex-col gap-1">
+          {activeRows.map((m) => {
+            const tone = m.arrears > 0 ? arrearsTone(m.arrears, maxArrears) : null;
+            return (
+              <li
+                key={m.id}
+                className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm"
+                style={tone ? { background: tone.bg, borderLeft: `4px solid ${tone.stripe}` } : { borderLeft: "4px solid transparent" }}
+              >
+                <span className="min-w-0 truncate">
+                  {m.nomorUrut}. {m.nama}
+                </span>
+                {m.arrears > 0 ? (
+                  <span className="shrink-0 text-xs font-semibold">
+                    {m.arrears} bln · {formatRupiah(m.arrears * DEFAULT_MONTHLY_AMOUNT)}
                   </span>
-                  <span className="badge badge-warn shrink-0">
-                    {r.months} bln · {formatRupiah(r.owed)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+                ) : (
+                  <span className="shrink-0 text-xs opacity-60">Lunas</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {activeRows.length === 0 ? <p className="mt-2 text-sm opacity-70">Belum ada anggota.</p> : null}
       </section>
     </>
   );
