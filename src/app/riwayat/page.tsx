@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
+import ExportActions from "../../components/ExportActions";
 import { getSession } from "../../lib/auth";
 import { formatRupiah } from "../../lib/format";
 import { MONTH_NAMES, jakartaYearMonth } from "../../lib/kas";
@@ -101,14 +102,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
           </button>
         </form>
 
-        <div className="flex gap-3">
-          <a href={`/api/ekspor/csv?${exportQuery.toString()}`} className="btn-ghost" download>
-            Ekspor CSV
-          </a>
-          <a href={`/api/ekspor/pdf?${exportQuery.toString()}`} className="btn-ghost" download>
-            Unduh PDF
-          </a>
-        </div>
+        <ExportActions query={exportQuery.toString()} />
 
         <p className="text-sm opacity-70">
           {filtered.length} transaksi. Urutan: terbaru di atas.

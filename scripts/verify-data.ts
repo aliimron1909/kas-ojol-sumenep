@@ -5,6 +5,7 @@ import { formatRupiah, normalizeWhatsapp } from "../src/lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
 import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook } from "../src/lib/import-xlsx";
 import { cleanBody, isNewerBuild, isUserFacing, parseReleaseTag, splitTitle } from "../src/lib/changelog";
+import { fileNameFromDisposition, shareMessage, whatsappTextLink } from "../src/lib/export-share";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -501,6 +502,19 @@ async function main() {
     assert.equal(isUserFacing("chore: versi 1.0.0"), false);
     assert.equal(isUserFacing("feat: fitur baru"), true);
     assert.ok(readFileSync("android-native-patch/java/RfAppPlugin.java", "utf8").includes('name = "RfApp"'));
+  });
+
+  await check("ekspor: nama berkas, teks bagikan, dan aksi berbagi WhatsApp tersedia", () => {
+    assert.equal(fileNameFromDisposition('attachment; filename="kas-ojol-sumenep-2026-12.pdf"', "pdf"), "kas-ojol-sumenep-2026-12.pdf");
+    assert.equal(fileNameFromDisposition(null, "csv"), "kas-ojol-sumenep.csv");
+    assert.equal(fileNameFromDisposition('attachment; filename="../a:b.csv"', "csv"), ".._a_b.csv");
+    assert.equal(shareMessage("pdf"), "Laporan kas Ojol Sumenep (PDF).");
+    assert.equal(whatsappTextLink("Halo & selamat"), "https://wa.me/?text=Halo%20%26%20selamat");
+    const plugin = readFileSync("android-native-patch/java/RfFilePlugin.java", "utf8");
+    assert.ok(plugin.includes("public void share("));
+    assert.ok(plugin.includes("com.whatsapp"));
+    const riwayat = readFileSync("src/app/riwayat/page.tsx", "utf8");
+    assert.ok(riwayat.includes("<ExportActions"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
