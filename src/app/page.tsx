@@ -6,12 +6,14 @@ import PublicSummary from "../components/PublicSummary";
 import ThemeToggle from "../components/ThemeToggle";
 import QuickAdd from "../components/QuickAdd";
 import TrendChart from "../components/TrendChart";
+import TrendTable from "../components/TrendTable";
+import { clampChartYear } from "../lib/chart";
 import { getSession } from "../lib/auth";
 import { fetchLatestApk } from "../lib/github";
 import { formatRupiah } from "../lib/format";
 import { MONTH_NAMES, computeDashboard, computeTrend, jakartaYearMonth } from "../lib/kas";
 import { canMutate } from "../lib/permissions";
-import { loadExpenses, loadMembers, loadPayments, loadTotals } from "../lib/queries";
+import { loadExpenses, loadMembers, loadPayments, loadTotals, loadYears } from "../lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -75,12 +77,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
 
   // Grafik tren: tahun dipilih dengan panah kiri/kanan (bawaan: tahun berjalan).
   const yearParam = Number((await searchParams).tahun);
-  const chartYear = Number.isInteger(yearParam) && yearParam >= 2000 && yearParam <= 2100 ? yearParam : now.year;
+  const years = await loadYears();
+  const earliest = years.length ? Math.min(...years) : now.year;
+  const chartYear = clampChartYear(yearParam, now.year, earliest);
   const [chartPayments, chartExpenses] =
     chartYear === now.year ? [payments, expenses] : await Promise.all([loadPayments(chartYear), loadExpenses(chartYear)]);
   const trend = computeTrend(chartPayments, chartExpenses, chartYear);
-  const canPrev = chartYear > 2000;
-  const canNext = chartYear < 2100;
+  const canPrev = chartYear > earliest;
+  const canNext = chartYear < now.year;
 
   return (
     <AppShell session={session} active="dashboard">
@@ -133,6 +137,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
             </p>
           </div>
           <TrendChart data={trend} />
+          <TrendTable data={trend} upToMonth={chartYear === now.year ? now.month : 12} />
         </section>
       </div>
       {canMutate(session.role) ? <QuickAdd /> : null}

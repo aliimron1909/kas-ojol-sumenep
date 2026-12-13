@@ -4,6 +4,7 @@ import { formatShortDate } from "../lib/ledger";
 import { loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals } from "../lib/queries";
 import { buildArrearsList, totalOwed } from "../lib/transparency";
 import TrendChart from "./TrendChart";
+import TrendTable from "./TrendTable";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -59,6 +60,7 @@ export default async function PublicSummary() {
       <section className="card p-4">
         <h2 className="mb-2 text-sm font-semibold">Tren bulanan {now.year}</h2>
         <TrendChart data={d.trend} />
+        <TrendTable data={d.trend} upToMonth={now.month} />
       </section>
 
       <section className="card p-4">
