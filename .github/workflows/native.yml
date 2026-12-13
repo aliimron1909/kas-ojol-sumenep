@@ -32,6 +32,15 @@ jobs:
         with:
           node-version: 22
 
+      - name: Simpan unduhan Gradle agar build berikutnya lebih cepat
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('capacitor.config.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Pasang Capacitor (tanpa mengubah package.json)
         run: |
           npm install --no-save --no-package-lock \
@@ -119,7 +128,14 @@ jobs:
         working-directory: android-native
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          # Maven Central kadang menolak sementara (HTTP 429): ulangi sampai 4 kali dengan jeda.
+          ok=0
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon assembleRelease; then ok=1; break; fi
+            echo "::warning::Gradle gagal (percobaan $try dari 4), mengulang setelah jeda..."
+            sleep $((try * 45))
+          done
+          [ "$ok" = 1 ]
           UNSIGNED=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED" "$GITHUB_WORKSPACE/aligned.apk"
