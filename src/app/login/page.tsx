@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "../../lib/auth";
 import { APP_NAME } from "../../lib/constants";
+import NativeInsets from "../../components/NativeInsets";
 import ThemeToggle from "../../components/ThemeToggle";
 import LoginForm from "./login-form";
 
@@ -11,6 +12,7 @@ export default async function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4">
+      <NativeInsets />
       <div className="flex justify-end">
         <ThemeToggle />
       </div>

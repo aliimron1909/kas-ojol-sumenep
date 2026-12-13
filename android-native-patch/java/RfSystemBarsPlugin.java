@@ -6,6 +6,7 @@ import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -16,6 +17,19 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class RfSystemBarsPlugin extends Plugin {
     static final int DARK = Color.parseColor("#0A1A15");
     static final int LIGHT = Color.parseColor("#E7F5EF");
+
+    /** Diisi MainActivity dari WindowInsets (piksel). */
+    static volatile int top = 0;
+    static volatile int bottom = 0;
+
+    @PluginMethod
+    public void getInsets(PluginCall call) {
+        float density = getContext().getResources().getDisplayMetrics().density;
+        JSObject result = new JSObject();
+        result.put("top", Math.round(top / density));
+        result.put("bottom", Math.round(bottom / density));
+        call.resolve(result);
+    }
 
     @PluginMethod
     public void setTheme(PluginCall call) {
@@ -32,8 +46,11 @@ public class RfSystemBarsPlugin extends Plugin {
         int color = dark ? DARK : LIGHT;
         // Android 15 menggambar bar transparan: warna latar jendela yang terlihat di belakangnya.
         decor.setBackgroundColor(color);
-        window.setStatusBarColor(color);
-        window.setNavigationBarColor(color);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // Android lama: bar tidak bisa transparan, jadi diberi warna latar tema.
+            window.setStatusBarColor(color);
+            window.setNavigationBarColor(color);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowInsetsController controller = window.getInsetsController();
             if (controller != null) {

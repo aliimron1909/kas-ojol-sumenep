@@ -526,6 +526,16 @@ async function main() {
     assert.ok(riwayat.includes("<ExportActions"));
   });
 
+  await check("bilah status menyatu: inset native dikirim ke CSS", () => {
+    assert.equal(JSON.parse(readFileSync("capacitor.config.json", "utf8")).android.adjustMarginsForEdgeToEdge, "disable");
+    const bars = readFileSync("android-native-patch/java/RfSystemBarsPlugin.java", "utf8");
+    assert.ok(bars.includes("public void getInsets("));
+    assert.ok(readFileSync("android-native-patch/java/MainActivity.java", "utf8").includes("setDecorFitsSystemWindows(false)"));
+    const css = readFileSync("src/app/globals.css", "utf8");
+    assert.ok(css.includes("--inset-top") && css.includes(".status-scrim"));
+    assert.ok(readFileSync("src/components/NativeInsets.tsx", "utf8").includes("RfSystemBars"));
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 

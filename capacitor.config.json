@@ -4,7 +4,7 @@
   "webDir": "native-web",
   "android": {
     "path": "android-native",
-    "adjustMarginsForEdgeToEdge": "auto"
+    "adjustMarginsForEdgeToEdge": "disable"
   },
   "server": {
     "url": "https://kas-ojol-sumenep-inky.vercel.app",
