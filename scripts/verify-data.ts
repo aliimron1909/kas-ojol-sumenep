@@ -607,7 +607,7 @@ async function main() {
     assert.ok(wf.includes("REQUEST_INSTALL_PACKAGES"));
     assert.ok(wf.includes("rf_updates"));
     assert.ok(readFileSync("android-native-patch/java/MainActivity.java", "utf8").includes("RfUpdatePlugin"));
-    const banner = readFileSync("src/components/UpdateBanner.tsx", "utf8");
+    const banner = readFileSync("src/components/UpdateFlow.tsx", "utf8");
     assert.ok(banner.includes('"RfUpdate", "start"') && banner.includes('"RfUpdate", "install"'));
   });
 
