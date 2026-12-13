@@ -6,6 +6,7 @@ import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
 import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook } from "../src/lib/import-xlsx";
 import { cleanBody, isNewerBuild, isUserFacing, parseReleaseTag, splitTitle } from "../src/lib/changelog";
 import { fileNameFromDisposition, shareMessage, whatsappTextLink } from "../src/lib/export-share";
+import { LOCK_GRACE_MS, LOCK_INIT_SCRIPT, shouldLockOnResume, shouldLockOnStart } from "../src/lib/app-lock";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -540,6 +541,20 @@ async function main() {
     const css = readFileSync("src/app/globals.css", "utf8");
     assert.ok(css.includes("--inset-top") && css.includes(".status-scrim"));
     assert.ok(readFileSync("src/components/NativeInsets.tsx", "utf8").includes("RfSystemBars"));
+  });
+
+  await check("kunci aplikasi: aturan kunci saat mulai dan kembali ke aplikasi", () => {
+    assert.equal(shouldLockOnStart(true, false), true);
+    assert.equal(shouldLockOnStart(true, true), false);
+    assert.equal(shouldLockOnStart(false, false), false);
+    assert.equal(shouldLockOnResume(true, LOCK_GRACE_MS), true);
+    assert.equal(shouldLockOnResume(true, LOCK_GRACE_MS - 1), false);
+    assert.equal(shouldLockOnResume(false, 10 * LOCK_GRACE_MS), false);
+    assert.ok(LOCK_INIT_SCRIPT.includes("kas-kunci") && LOCK_INIT_SCRIPT.includes("kas-terbuka"));
+    const plugin = readFileSync("android-native-patch/java/RfBiometricPlugin.java", "utf8");
+    assert.ok(plugin.includes('name = "RfBiometric"') && plugin.includes("BiometricPrompt"));
+    assert.ok(readFileSync(".github/workflows/native.yml", "utf8").includes("androidx.biometric:biometric"));
+    assert.ok(readFileSync("src/app/layout.tsx", "utf8").includes("<AppLock />"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

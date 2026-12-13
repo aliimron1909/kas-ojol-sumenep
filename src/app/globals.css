@@ -84,6 +84,24 @@ body {
   background-attachment: fixed;
 }
 
+/* Kunci aplikasi (Android): isi halaman disembunyikan sampai kunci dibuka. */
+html[data-kunci="1"] body > *:not(.lock-overlay) {
+  visibility: hidden;
+}
+.lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(60rem 40rem at 10% -10%, var(--blob-1), transparent 60%),
+    radial-gradient(50rem 40rem at 100% 20%, var(--blob-2), transparent 60%);
+}
+
 @layer components {
   /* Selimut tipis di belakang ikon status bar: menyatu dengan latar, tetap terbaca saat konten bergulir. */
   .status-scrim {
