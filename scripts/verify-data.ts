@@ -426,6 +426,37 @@ async function main() {
     assert.equal(formatDateTimeWib(new Date(Date.UTC(2026, 11, 12, 17, 35))), "13 Des 2026 00:35");
   });
 
+  await check("manifest PWA lengkap dan service worker tidak menyimpan halaman", () => {
+    const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8"));
+    assert.equal(manifest.name, "Kas Ojol Sumenep");
+    assert.equal(manifest.short_name, "Kas Ojol");
+    assert.equal(manifest.display, "standalone");
+    assert.equal(manifest.start_url, "/");
+    assert.equal(manifest.lang, "id");
+    assert.equal(manifest.icons.length, 3);
+    assert.ok(manifest.icons.some((i: { purpose: string }) => i.purpose === "maskable"));
+    const worker = readFileSync("public/sw.js", "utf8");
+    assert.ok(worker.includes("/offline.html"));
+    assert.ok(worker.includes('req.method !== "GET"'));
+    assert.ok(existsSync("public/offline.html"));
+  });
+
+  await check("ikon aplikasi ada dengan ukuran PNG yang benar dan favicon valid", () => {
+    const pngSize = (path: string) => {
+      const buf = readFileSync(path);
+      assert.equal(buf.subarray(1, 4).toString("ascii"), "PNG");
+      return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    };
+    assert.deepEqual(pngSize("public/icons/icon-192.png"), [192, 192]);
+    assert.deepEqual(pngSize("public/icons/icon-512.png"), [512, 512]);
+    assert.deepEqual(pngSize("public/icons/maskable-512.png"), [512, 512]);
+    assert.deepEqual(pngSize("public/icons/apple-icon.png"), [180, 180]);
+    const ico = readFileSync("public/favicon.ico");
+    assert.equal(ico.readUInt16LE(0), 0);
+    assert.equal(ico.readUInt16LE(2), 1);
+    assert.equal(ico.readUInt16LE(4), 3);
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 
