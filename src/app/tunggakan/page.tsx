@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import AppShell from "../../components/AppShell";
+import { getSession } from "../../lib/auth";
+import { formatRupiah } from "../../lib/format";
+import { buildMatrix, jakartaYearMonth } from "../../lib/kas";
+import { loadMembers, loadPayments } from "../../lib/queries";
+import { reminderLink, reminderMessage } from "../../lib/reminder";
+import { buildArrearsList, totalOwed } from "../../lib/transparency";
+
+export const dynamic = "force-dynamic";
+
+export default async function TunggakanPage() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
+  const now = jakartaYearMonth(new Date());
+  const [members, payments] = await Promise.all([loadMembers(), loadPayments(now.year)]);
+  const arrears = buildArrearsList(buildMatrix(members, payments, now.year, now));
+  const waByUrut = new Map(members.map((m) => [m.nomorUrut, m.whatsappNumber]));
+  const total = totalOwed(arrears);
+
+  return (
+    <AppShell session={session} active="anggota">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-bold">Daftar tunggakan</h1>
+          <Link href="/anggota" className="btn-ghost">
+            Anggota
+          </Link>
+        </div>
+        <div className="card p-4">
+          <p className="text-sm opacity-70">Total belum dibayar tahun {now.year}</p>
+          <p className="mt-1 text-2xl font-bold">{formatRupiah(total)}</p>
+          <p className="mt-1 text-xs opacity-60">{arrears.length} anggota aktif menunggak.</p>
+        </div>
+        {arrears.length === 0 ? (
+          <p className="card p-4 text-sm">Semua anggota aktif sudah lunas. Alhamdulillah.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {arrears.map((r) => {
+              const link = reminderLink(waByUrut.get(r.nomorUrut), reminderMessage(r.nama, r.months, r.owed));
+              return (
+                <li key={r.nomorUrut} className="card flex items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">
+                      {r.nomorUrut}. {r.nama}
+                    </p>
+                    <p className="text-xs opacity-70">
+                      {r.months} bulan · {formatRupiah(r.owed)}
+                    </p>
+                  </div>
+                  {link ? (
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="btn-ghost shrink-0">
+                      Ingatkan
+                    </a>
+                  ) : (
+                    <span className="badge badge-muted shrink-0">Tanpa WA</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </AppShell>
+  );
+}

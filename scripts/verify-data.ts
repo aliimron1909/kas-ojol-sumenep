@@ -10,6 +10,8 @@ import { LOCK_GRACE_MS, LOCK_INIT_SCRIPT, shouldLockOnResume, shouldLockOnStart 
 import { buildArrearsList, generatePublicToken, isValidTokenShape, tokensEqual, totalOwed } from "../src/lib/transparency";
 import { buildMonthlyReport, parseMonthParam } from "../src/lib/monthly-report";
 import { describeChange, isNoChange, validateChangeRequest } from "../src/lib/change-request";
+import { ROLE_LABEL, checkAccountChange, parseRole, validateNewAccount } from "../src/lib/account";
+import { reminderLink, reminderMessage } from "../src/lib/reminder";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -658,6 +660,41 @@ async function main() {
     assert.equal(canMutate("ketua"), false);
     assert.ok(readFileSync("src/app/usulan/actions.ts", "utf8").includes("requireReviewer"));
   });
+
+  // Kelola akun dan pengingat tunggakan
+  {
+    const okAcc = validateNewAccount({ name: "  Budi  Santoso ", username: " Budi.S ", password: "kata-sandi-1", role: "ketua" });
+    assert.ok(okAcc.ok);
+    if (okAcc.ok) {
+      assert.equal(okAcc.value.name, "Budi Santoso");
+      assert.equal(okAcc.value.username, "budi.s");
+    }
+    assert.equal(validateNewAccount({ name: "B", username: "budi", password: "kata-sandi-1", role: "ketua" }).ok, false);
+    assert.equal(validateNewAccount({ name: "Budi", username: "Bu di", password: "kata-sandi-1", role: "ketua" }).ok, false);
+    assert.equal(validateNewAccount({ name: "Budi", username: "budi", password: "pendek", role: "ketua" }).ok, false);
+    assert.equal(validateNewAccount({ name: "Budi", username: "budi", password: "kata-sandi-1", role: "raja" }).ok, false);
+    assert.equal(parseRole("pengawas"), "pengawas");
+    assert.equal(parseRole("x"), null);
+    assert.equal(ROLE_LABEL.developer, "Developer");
+
+    const accts = [
+      { id: 1, role: "developer" as const, isActive: true },
+      { id: 2, role: "bendahara" as const, isActive: true },
+      { id: 3, role: "developer" as const, isActive: false },
+    ];
+    assert.equal(checkAccountChange(accts, 2, 1, { isActive: false }), null);
+    assert.ok(checkAccountChange(accts, 1, 1, { isActive: false }));
+    assert.ok(checkAccountChange(accts, 1, 2, { role: "ketua" }));
+    assert.equal(checkAccountChange(accts, 3, 1, { isActive: true }), null);
+    assert.ok(checkAccountChange(accts, 99, 1, {}));
+
+    const msg = reminderMessage("Budi", 3, 15000);
+    assert.ok(msg.includes("Budi") && msg.includes("3 bulan") && msg.includes("Rp 15.000"));
+    const link = reminderLink("0812-3456-7890", msg);
+    assert.ok(link && link.startsWith("https://wa.me/6281234567890?text="));
+    assert.equal(reminderLink(null, msg), null);
+    assert.equal(reminderLink("123", msg), null);
+  }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };

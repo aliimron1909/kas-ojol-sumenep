@@ -1,18 +1,21 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSession } from "../../lib/auth";
+import AppShell from "../../components/AppShell";
 import LockToggle from "../../components/LockToggle";
 import PublicLinkCard from "../../components/PublicLinkCard";
-import UpdateBanner from "../../components/UpdateBanner";
+import ThemeToggle from "../../components/ThemeToggle";
+import { ROLE_LABEL } from "../../lib/account";
+import { getSession } from "../../lib/auth";
 import { APP_VERSION } from "../../lib/constants";
-import { canMutate } from "../../lib/permissions";
+import { canImport, canMutate } from "../../lib/permissions";
 import { PUBLIC_TOKEN_KEY, getSetting } from "../../lib/queries";
+import { logoutAction } from "../actions";
 import PasswordForm from "./password-form";
 
 export const dynamic = "force-dynamic";
 
-export default async function ChangePasswordPage() {
+export default async function AkunPage() {
   const session = await getSession();
   if (!session) redirect("/login");
 
@@ -28,24 +31,57 @@ export default async function ChangePasswordPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4">
-      <div className="text-center">
-        <h1 className="text-xl font-bold">Ubah Password</h1>
-        <p className="mt-1 text-sm opacity-70">Akun: {session.username}</p>
+    <AppShell session={session} active="akun">
+      <div className="mx-auto flex max-w-md flex-col gap-4">
+        <section className="card flex items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold">{session.name}</p>
+            <p className="text-sm opacity-70">
+              @{session.username} · {ROLE_LABEL[session.role]}
+            </p>
+          </div>
+          <form action={logoutAction}>
+            <button type="submit" className="btn-ghost">
+              Keluar
+            </button>
+          </form>
+        </section>
+
+        <section className="card flex flex-col p-2 text-sm">
+          <Link href="/tunggakan" className="rounded-lg px-3 py-3 font-medium">
+            Daftar tunggakan dan pengingat
+          </Link>
+          <Link href="/usulan" className="rounded-lg px-3 py-3 font-medium">
+            Usulan ubah data anggota
+          </Link>
+          <Link href="/laporan" className="rounded-lg px-3 py-3 font-medium">
+            Laporan bulanan
+          </Link>
+          {canImport(session.role) ? (
+            <Link href="/akun-kelola" className="rounded-lg px-3 py-3 font-medium">
+              Kelola akun
+            </Link>
+          ) : null}
+        </section>
+
+        <section className="card flex items-center justify-between gap-3 p-4 text-sm">
+          <span>Tema tampilan</span>
+          <ThemeToggle />
+        </section>
+
+        <LockToggle />
+        {canMutate(session.role) ? <PublicLinkCard url={publicUrl} /> : null}
+
+        <h2 className="mt-2 text-sm font-semibold">Ubah kata sandi</h2>
+        <PasswordForm />
+
+        <section className="card flex items-center justify-between gap-3 p-4 text-sm">
+          <span>Versi aplikasi {APP_VERSION}</span>
+          <Link href="/changelog" className="btn-ghost">
+            Apa yang baru
+          </Link>
+        </section>
       </div>
-      <UpdateBanner />
-      <PasswordForm />
-      <LockToggle />
-      {canMutate(session.role) ? <PublicLinkCard url={publicUrl} /> : null}
-      <div className="card flex items-center justify-between gap-3 p-4 text-sm">
-        <span>Versi aplikasi {APP_VERSION}</span>
-        <Link href="/changelog" className="btn-ghost">
-          Apa yang baru
-        </Link>
-      </div>
-      <Link href="/" className="text-center text-sm underline">
-        Kembali
-      </Link>
-    </main>
+    </AppShell>
   );
 }
