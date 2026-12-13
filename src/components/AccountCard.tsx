@@ -73,7 +73,7 @@ export default function AccountCard({
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <div id="isi-kartu-akun" hidden={!open} className="flex flex-col gap-5">
+      <div id="isi-kartu-akun" className={open ? "flex flex-col gap-5" : "hidden"}>
         <div className="flex items-center justify-between gap-3">
           <p className="min-w-0 truncate text-sm opacity-70">
             {name} · @{username} · {roleLabel}
