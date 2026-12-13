@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  --inset-top: 0px;
+  --inset-bottom: 0px;
+  --sat: max(env(safe-area-inset-top, 0px), var(--inset-top));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom));
   color-scheme: light;
   --bg: #e7f5ef;
   --fg: #0f2a22;
@@ -81,6 +85,26 @@ body {
 }
 
 @layer components {
+  /* Selimut tipis di belakang ikon status bar: menyatu dengan latar, tetap terbaca saat konten bergulir. */
+  .status-scrim {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--sat) + 10px);
+    z-index: 60;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--bg) 92%, transparent),
+      color-mix(in srgb, var(--bg) 60%, transparent) 70%,
+      transparent
+    );
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  }
   .card {
     background: linear-gradient(135deg, var(--card-hi), var(--card));
     border: 1px solid var(--card-edge);

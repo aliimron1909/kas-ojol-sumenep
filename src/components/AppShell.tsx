@@ -2,6 +2,7 @@ import Link from "next/link";
 import { logoutAction } from "../app/actions";
 import type { SessionUser } from "../lib/auth";
 import ThemeToggle from "./ThemeToggle";
+import NativeInsets from "./NativeInsets";
 import UpdateBanner from "./UpdateBanner";
 
 const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas", developer: "Developer" } as const;
@@ -95,8 +96,10 @@ export default function AppShell({
 }) {
   const title = NAV.find((n) => n.key === active)?.title ?? "Kas Ojol";
   return (
-    <div className="min-h-screen pb-28">
-      <header className="sticky top-0 z-20 px-3 pt-2">
+    <div className="min-h-screen" style={{ paddingBottom: "calc(7rem + var(--sab))" }}>
+      <div className="status-scrim" aria-hidden="true" />
+      <NativeInsets />
+      <header className="sticky z-20 px-3 pt-2" style={{ top: "var(--sat)" }}>
         <div className="glass-strong mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 rounded-full px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -134,7 +137,11 @@ export default function AppShell({
         {children}
       </div>
 
-      <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-3" aria-label="Menu utama">
+      <nav
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3"
+        style={{ paddingBottom: "calc(0.75rem + var(--sab))" }}
+        aria-label="Menu utama"
+      >
         <div className="glass-strong pointer-events-auto mx-auto grid max-w-lg grid-cols-5 gap-1 rounded-full p-1.5">
           {NAV.map((item) => (
             <Link
