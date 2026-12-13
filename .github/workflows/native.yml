@@ -1,0 +1,150 @@
+name: Build APK Native
+
+# Membangun cangkang Android (Capacitor) yang memuat situs produksi (APP_URL).
+# Tidak ada rahasia di dalam APK. Jalankan: Actions > Build APK Native > Run workflow.
+on:
+  workflow_dispatch:
+  # Setiap push dibangun (cabang fitur: memastikan lolos kompilasi). Push ke main otomatis terbit di Releases.
+  push:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+
+permissions:
+  contents: write
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PUBLISH: ${{ github.ref_name == github.event.repository.default_branch }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pasang Capacitor (tanpa mengubah package.json)
+        run: |
+          npm install --no-save --no-package-lock \
+            @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Atur alamat situs (APP_URL)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
+            const url = (process.env.APP_URL || "").trim() || cfg.server.url;
+            if (!/^https:\/\/[^\/\s]+/.test(url)) { console.error("APP_URL harus diawali https://"); process.exit(1); }
+            cfg.server.url = url.replace(/\/+$/, "");
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+            console.log("Memuat situs:", cfg.server.url);
+          '
+
+      - name: Buat proyek Android
+        run: |
+          npx cap add android
+          npx cap sync android
+          python3 - <<'PY'
+          import re
+          # Status bar dan navigation bar: diatur di MainActivity sesuai tema.
+          p = 'android-native/app/src/main/res/xml/file_paths.xml'
+          s = open(p).read()
+          if 'rf_exports' not in s:
+              s = s.replace('</paths>', '    <cache-path name="rf_exports" path="exports/" />\n</paths>', 1)
+          open(p, 'w').write(s)
+          PY
+          cat android-native/app/src/main/res/xml/file_paths.xml
+          grep -c "fileprovider" android-native/app/src/main/AndroidManifest.xml
+
+      - name: Pasang kode native
+        run: |
+          app=android-native/app/src/main
+          dest=$app/java/com/kasojol/sumenep
+          test -d "$dest"
+          cp android-native-patch/java/*.java "$dest/"
+          ls "$dest"
+
+      - name: Pasang ikon aplikasi
+        run: |
+          find android-native/app/src/main/res -name 'ic_launcher.png' -exec cp public/icons/icon-512.png {} \;
+          find android-native/app/src/main/res -name 'ic_launcher_round.png' -exec cp public/icons/icon-512.png {} \;
+          find android-native/app/src/main/res -name 'ic_launcher_foreground.png' -exec cp public/icons/maskable-512.png {} \;
+
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \n\r' | base64 -d > signing.keystore
+            [ -n "$KEY_PASSWORD" ] || KEY_PASSWORD="$KEYSTORE_PASSWORD"
+          else
+            echo "::warning::Secret kunci belum diisi. APK memakai kunci sementara (hanya uji coba)."
+            KEYSTORE_PASSWORD="sementara-$RANDOM$RANDOM"
+            KEY_PASSWORD="$KEYSTORE_PASSWORD"
+            KEY_ALIAS="android"
+            keytool -genkeypair -keystore signing.keystore -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+              -dname "CN=Kas Ojol Sumenep sementara" > /dev/null
+            echo "TEMP_KEY=1" >> "$GITHUB_ENV"
+          fi
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
+          {
+            echo "KS_PASS=$KEYSTORE_PASSWORD"
+            echo "KEY_PASS=$KEY_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+          } >> "$GITHUB_ENV"
+
+      - name: Atur versi
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i -E "s/versionCode [0-9]+/versionCode $((200 + GITHUB_RUN_NUMBER))/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" \
+            android-native/app/build.gradle
+          grep -n "versionCode\|versionName" android-native/app/build.gradle
+
+      - name: Bangun APK (Gradle)
+        working-directory: android-native
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          UNSIGNED=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED" "$GITHUB_WORKSPACE/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign --ks "$GITHUB_WORKSPACE/signing.keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --out "$GITHUB_WORKSPACE/kas-ojol-sumenep.apk" "$GITHUB_WORKSPACE/aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$GITHUB_WORKSPACE/kas-ojol-sumenep.apk" | head -n 3
+
+      - name: Unggah hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: kas-ojol-sumenep-apk
+          path: kas-ojol-sumenep.apk
+          retention-days: 30
+
+      - name: Terbitkan ke Releases
+        if: env.PUBLISH == 'true' && env.TEMP_KEY != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          FIXED="Aplikasi Android Kas Ojol Sumenep. Pasang di atas versi lama; data tetap ada karena disimpan di server."
+          CHANGES="$(printf '%s' "$COMMIT_MESSAGE" | grep -v -i -E '^(co-authored-by|claude-session|🤖|https?://)' || true)"
+          if [ -n "$CHANGES" ]; then NOTES="$CHANGES"$'\n\n---\n'"$FIXED"; else NOTES="$FIXED"; fi
+          gh release create "native-v${APP_VERSION}-${GITHUB_RUN_NUMBER}" kas-ojol-sumenep.apk \
+            --title "Kas Ojol Sumenep v${APP_VERSION} (#${GITHUB_RUN_NUMBER})" \
+            --latest \
+            --notes "$NOTES"

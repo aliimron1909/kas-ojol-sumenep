@@ -457,6 +457,25 @@ async function main() {
     assert.equal(ico.readUInt16LE(4), 3);
   });
 
+  await check("cangkang Android: konfigurasi, kode native, dan workflow tanpa rahasia", () => {
+    const cap = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
+    assert.equal(cap.appId, "com.kasojol.sumenep");
+    assert.equal(cap.webDir, "native-web");
+    assert.ok(cap.server.url.startsWith("https://"));
+    assert.equal(cap.server.cleartext, false);
+    assert.ok(existsSync("native-web/index.html"));
+    for (const f of ["MainActivity", "RfSystemBarsPlugin", "RfFilePlugin", "DownloadHelper"]) {
+      const src = readFileSync(`android-native-patch/java/${f}.java`, "utf8");
+      assert.ok(src.startsWith("package com.kasojol.sumenep;"), f);
+    }
+    const wf = readFileSync(".github/workflows/native.yml", "utf8");
+    assert.ok(wf.includes("name: Build APK Native"));
+    assert.ok(wf.includes("200 + GITHUB_RUN_NUMBER"));
+    assert.ok(!/postgres(ql)?:\/\//.test(wf));
+    assert.ok(!wf.includes("DATABASE_URL"));
+    assert.ok(!wf.includes("AUTH_SECRET"));
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 
