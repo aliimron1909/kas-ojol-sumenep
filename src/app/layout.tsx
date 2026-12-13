@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import AppLock from "../components/AppLock";
 import RegisterSW from "../components/RegisterSW";
+import { LOCK_INIT_SCRIPT } from "../lib/app-lock";
 import { THEME_INIT_SCRIPT } from "../lib/theme";
 
 export const metadata: Metadata = {
@@ -32,10 +34,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LOCK_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen antialiased">
         {children}
         <RegisterSW />
+        <AppLock />
       </body>
     </html>
   );
