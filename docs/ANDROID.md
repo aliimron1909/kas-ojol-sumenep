@@ -18,7 +18,7 @@ Jangan commit keystore. Tanpa secret ini, workflow memakai kunci sementara: hasi
 **Artifacts** (tidak dirilis) dan tidak bisa menimpa APK yang dirilis resmi.
 
 ## Alamat situs
-Bawaan: `https://kas-ojol-sumenep-inky.vercel.app`. Untuk mengganti tanpa mengubah kode, buat
+Bawaan: `https://kasojolsumenep.my.id`. Untuk mengganti tanpa mengubah kode, buat
 **Variables → APP_URL** (bukan secret) berisi alamat `https://...`.
 
 ## Membangun
