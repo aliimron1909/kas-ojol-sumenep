@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import AppShell from "../components/AppShell";
+import InstallPrompt from "../components/InstallPrompt";
+import NativeInsets from "../components/NativeInsets";
+import PublicSummary from "../components/PublicSummary";
+import ThemeToggle from "../components/ThemeToggle";
 import QuickAdd from "../components/QuickAdd";
 import TrendChart from "../components/TrendChart";
 import { getSession } from "../lib/auth";
+import { fetchLatestApk } from "../lib/github";
 import { formatRupiah } from "../lib/format";
 import { MONTH_NAMES, computeDashboard, computeTrend, jakartaYearMonth } from "../lib/kas";
 import { canMutate } from "../lib/permissions";
@@ -23,7 +27,35 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ tahun?: string }> }) {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session) {
+    const apk = await fetchLatestApk();
+    return (
+      <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 py-6">
+        <NativeInsets />
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 rounded-xl shadow-sm" />
+            <div>
+              <h1 className="text-lg font-extrabold leading-tight">Kas Ojol Sumenep</h1>
+              <p className="text-xs opacity-60">Saldo kas dan iuran yang belum dibayar</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle compact />
+            <Link href="/login" className="btn-small">
+              Masuk
+            </Link>
+          </div>
+        </header>
+        <InstallPrompt apk={apk ? { version: apk.version, url: apk.url } : null} />
+        <PublicSummary />
+        <p className="pb-4 text-center text-xs opacity-50">
+          Pengurus (bendahara, ketua, pengawas) masuk lewat tombol Masuk untuk mengelola kas.
+        </p>
+      </main>
+    );
+  }
 
   const now = jakartaYearMonth(new Date());
   const [members, payments, expenses, totals] = await Promise.all([
