@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "../../lib/auth";
 import LockToggle from "../../components/LockToggle";
+import UpdateBanner from "../../components/UpdateBanner";
 import { APP_VERSION } from "../../lib/constants";
 import PasswordForm from "./password-form";
 
@@ -17,6 +18,7 @@ export default async function ChangePasswordPage() {
         <h1 className="text-xl font-bold">Ubah Password</h1>
         <p className="mt-1 text-sm opacity-70">Akun: {session.username}</p>
       </div>
+      <UpdateBanner />
       <PasswordForm />
       <LockToggle />
       <div className="card flex items-center justify-between gap-3 p-4 text-sm">
