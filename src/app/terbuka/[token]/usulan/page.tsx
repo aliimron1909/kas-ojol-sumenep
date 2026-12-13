@@ -1,3 +1,4 @@
+import PublicPage from "../../../../components/PublicPage";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,7 +21,7 @@ export default async function UsulanPage({ params }: { params: Promise<{ token: 
   const members = (await loadMembers()).filter((m) => m.isActive).map((m) => ({ id: m.id, nama: m.nama }));
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-4 py-6">
+    <PublicPage width="md">
       <div>
         <h1 className="text-lg font-extrabold">Usulan ubah data</h1>
         <p className="mt-1 text-sm opacity-70">
@@ -31,6 +32,6 @@ export default async function UsulanPage({ params }: { params: Promise<{ token: 
       <Link href={`/terbuka/${token}`} className="text-center text-sm underline">
         Kembali ke Kas Terbuka
       </Link>
-    </main>
+    </PublicPage>
   );
 }

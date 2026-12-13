@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PublicPage from "../../../components/PublicPage";
 import PublicSummary from "../../../components/PublicSummary";
 import ThemeToggle from "../../../components/ThemeToggle";
 import { PUBLIC_TOKEN_KEY, getSetting } from "../../../lib/queries";
@@ -21,7 +22,7 @@ export default async function KasTerbukaPage({ params }: { params: Promise<{ tok
   if (!tokensEqual(token, stored)) notFound();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 py-6">
+    <PublicPage>
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,6 +44,6 @@ export default async function KasTerbukaPage({ params }: { params: Promise<{ tok
       <p className="pb-4 text-center text-xs opacity-50">
         Halaman ini hanya untuk anggota Kas Ojol Sumenep. Jangan sebarkan tautannya ke luar komunitas.
       </p>
-    </main>
+    </PublicPage>
   );
 }

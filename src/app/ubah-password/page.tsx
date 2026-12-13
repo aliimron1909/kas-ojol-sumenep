@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell, { initials } from "../../components/AppShell";
+import AnnouncementForm from "../../components/AnnouncementForm";
 import LockToggle from "../../components/LockToggle";
 import AccountCard from "../../components/AccountCard";
 import PublicLinkCard from "../../components/PublicLinkCard";
@@ -10,8 +11,8 @@ import ThemeToggle from "../../components/ThemeToggle";
 import { ROLE_LABEL, canChangeUsername } from "../../lib/account";
 import { getSession } from "../../lib/auth";
 import { APP_VERSION } from "../../lib/constants";
-import { canImport, canMutate } from "../../lib/permissions";
-import { PUBLIC_TOKEN_KEY, getSetting } from "../../lib/queries";
+import { canImport, canMutate, canPostAnnouncement } from "../../lib/permissions";
+import { PUBLIC_TOKEN_KEY, getSetting, loadAnnouncement } from "../../lib/queries";
 import { logoutAction } from "../actions";
 import PasswordForm from "./password-form";
 
@@ -31,6 +32,8 @@ export default async function AkunPage() {
       publicUrl = `${proto}://${host}/terbuka/${token}`;
     }
   }
+
+  const announcement = canPostAnnouncement(session.role) ? await loadAnnouncement() : null;
 
   return (
     <AppShell session={session} active="akun">
@@ -74,6 +77,8 @@ export default async function AkunPage() {
           <span>Tema tampilan</span>
           <ThemeToggle />
         </section>
+
+        {canPostAnnouncement(session.role) ? <AnnouncementForm current={announcement?.text ?? ""} /> : null}
 
         <LockToggle />
         {canMutate(session.role) ? <PublicLinkCard url={publicUrl} /> : null}

@@ -1,3 +1,4 @@
+import { ANNOUNCEMENT_KEY, parseAnnouncement, type Announcement } from "./announcement";
 import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { ExpenseRow, MemberRow, PaymentRow } from "./kas";
@@ -285,4 +286,8 @@ export async function countPendingChangeRequests(): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+export async function loadAnnouncement(): Promise<Announcement | null> {
+  return parseAnnouncement(await getSetting(ANNOUNCEMENT_KEY));
 }

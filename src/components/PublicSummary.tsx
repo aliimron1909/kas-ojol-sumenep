@@ -1,9 +1,11 @@
 import { formatRupiah } from "../lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, MONTH_NAMES, buildMatrix, computeDashboard, jakartaYearMonth } from "../lib/kas";
 import { formatShortDate } from "../lib/ledger";
-import { loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals } from "../lib/queries";
+import { loadAnnouncement, loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals } from "../lib/queries";
 import { arrearsTone } from "../lib/arrears-color";
 import { buildArrearsList, totalOwed } from "../lib/transparency";
+import AnnouncementBanner from "./AnnouncementBanner";
+import MemberList, { type MemberListRow } from "./MemberList";
 import TrendChart from "./TrendChart";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -38,9 +40,23 @@ export default async function PublicSummary() {
   const arrears = buildArrearsList(matrix);
   const activeRows = matrix.filter((m) => m.isActive);
   const maxArrears = Math.max(1, ...activeRows.map((m) => m.arrears));
+  const listRows: MemberListRow[] = activeRows.map((m) => {
+    const tone = m.arrears > 0 ? arrearsTone(m.arrears, maxArrears) : null;
+    return {
+      id: m.id,
+      nomorUrut: m.nomorUrut,
+      nama: m.nama,
+      months: m.arrears,
+      owedText: formatRupiah(m.arrears * DEFAULT_MONTHLY_AMOUNT),
+      bg: tone?.bg ?? null,
+      stripe: tone?.stripe ?? null,
+    };
+  });
+  const announcement = await loadAnnouncement();
 
   return (
     <>
+      {announcement ? <AnnouncementBanner text={announcement.text} by={announcement.by} at={announcement.at} /> : null}
       <section className="card p-5">
         <p className="text-sm opacity-70">Saldo kas saat ini</p>
         <p className="mt-1 text-3xl font-bold">{formatRupiah(d.saldo)}</p>
@@ -108,30 +124,7 @@ export default async function PublicSummary() {
             <span>lama</span>
           </div>
         ) : null}
-        <ul className="mt-2 flex flex-col gap-1">
-          {activeRows.map((m) => {
-            const tone = m.arrears > 0 ? arrearsTone(m.arrears, maxArrears) : null;
-            return (
-              <li
-                key={m.id}
-                className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm"
-                style={tone ? { background: tone.bg, borderLeft: `4px solid ${tone.stripe}` } : { borderLeft: "4px solid transparent" }}
-              >
-                <span className="min-w-0 truncate">
-                  {m.nomorUrut}. {m.nama}
-                </span>
-                {m.arrears > 0 ? (
-                  <span className="shrink-0 text-xs font-semibold">
-                    {m.arrears} bln · {formatRupiah(m.arrears * DEFAULT_MONTHLY_AMOUNT)}
-                  </span>
-                ) : (
-                  <span className="shrink-0 text-xs opacity-60">Lunas</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {activeRows.length === 0 ? <p className="mt-2 text-sm opacity-70">Belum ada anggota.</p> : null}
+        <MemberList rows={listRows} />
       </section>
     </>
   );
