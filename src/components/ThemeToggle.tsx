@@ -20,6 +20,13 @@ function applyTheme(mode: ThemeMode) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     m.setAttribute("content", THEME_COLOR[theme]);
   });
+  // Aplikasi Android: samakan warna status bar dan navigation bar.
+  try {
+    const cap = (window as unknown as { Capacitor?: { nativePromise?: (p: string, m: string, o: object) => Promise<unknown> } }).Capacitor;
+    cap?.nativePromise?.("RfSystemBars", "setTheme", { dark: theme === "dark" })?.catch(() => {});
+  } catch {
+    /* bukan di aplikasi Android */
+  }
 }
 
 const PATHS: Record<ThemeMode, string> = {
