@@ -1,0 +1,48 @@
+name: Buat Kunci Android
+
+# Membuat keystore baru dan menyimpannya langsung sebagai Secret repositori (tanpa terlihat di log).
+# Prasyarat (lihat docs/ANDROID.md): Secret ANDROID_KEYSTORE_PASSWORD (kata sandi buatan Anda)
+# dan GH_PAT (token sementara dengan izin Secrets: write). Jalankan sekali saja.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keystore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Buat keystore dan simpan sebagai Secret
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          EXISTING: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$GH_TOKEN" ] || [ -z "$PASS" ]; then
+            echo "::error::Secret GH_PAT dan ANDROID_KEYSTORE_PASSWORD harus diisi dulu."; exit 1
+          fi
+          if [ -n "$EXISTING" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 sudah ada. Hapus dulu bila benar-benar ingin membuat kunci baru (APK lama tidak bisa ditimpa)."; exit 1
+          fi
+          if [ ${#PASS} -lt 8 ]; then
+            echo "::error::ANDROID_KEYSTORE_PASSWORD minimal 8 karakter."; exit 1
+          fi
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -keystore kas-ojol.keystore -alias kasojol -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Kas Ojol Sumenep, O=Kas Ojol Sumenep, C=ID"
+          base64 -w0 kas-ojol.keystore > keystore.b64
+          gh secret set ANDROID_KEYSTORE_BASE64 -R "$GITHUB_REPOSITORY" < keystore.b64
+          printf '%s' "kasojol" | gh secret set ANDROID_KEY_ALIAS -R "$GITHUB_REPOSITORY"
+          printf '%s' "$PASS" | gh secret set ANDROID_KEY_PASSWORD -R "$GITHUB_REPOSITORY"
+          # Cadangan terenkripsi (dikunci dengan kata sandi Anda), aman bila diunduh.
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in kas-ojol.keystore -out kas-ojol.keystore.enc
+          echo "Kunci dibuat dan tiga Secret tersimpan."
+
+      - name: Unggah cadangan terenkripsi
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadangan-kunci-terenkripsi
+          path: kas-ojol.keystore.enc
+          retention-days: 90
