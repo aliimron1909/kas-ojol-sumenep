@@ -240,3 +240,49 @@ export async function loadRecentExpenses(limit: number): Promise<ExpenseDetail[]
     .orderBy(desc(schema.expenses.expenseDate), desc(schema.expenses.id))
     .limit(limit);
 }
+
+export type ChangeRequestRow = {
+  id: number;
+  memberId: number;
+  memberNama: string;
+  memberWhatsapp: string | null;
+  proposedNama: string | null;
+  proposedWhatsapp: string | null;
+  note: string | null;
+  status: "pending" | "approved" | "rejected";
+  createdAt: Date;
+  reviewNote: string | null;
+};
+
+export async function loadChangeRequests(limit = 100): Promise<ChangeRequestRow[]> {
+  return getDb()
+    .select({
+      id: schema.memberChangeRequests.id,
+      memberId: schema.memberChangeRequests.memberId,
+      memberNama: schema.members.nama,
+      memberWhatsapp: schema.members.whatsappNumber,
+      proposedNama: schema.memberChangeRequests.proposedNama,
+      proposedWhatsapp: schema.memberChangeRequests.proposedWhatsapp,
+      note: schema.memberChangeRequests.note,
+      status: schema.memberChangeRequests.status,
+      createdAt: schema.memberChangeRequests.createdAt,
+      reviewNote: schema.memberChangeRequests.reviewNote,
+    })
+    .from(schema.memberChangeRequests)
+    .innerJoin(schema.members, eq(schema.memberChangeRequests.memberId, schema.members.id))
+    .orderBy(desc(schema.memberChangeRequests.createdAt))
+    .limit(limit);
+}
+
+/** Jumlah usulan menunggu. 0 bila tabel belum dibuat (workflow Database belum dijalankan). */
+export async function countPendingChangeRequests(): Promise<number> {
+  try {
+    const [row] = await getDb()
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.memberChangeRequests)
+      .where(eq(schema.memberChangeRequests.status, "pending"));
+    return Number(row?.n ?? 0);
+  } catch {
+    return 0;
+  }
+}

@@ -82,3 +82,23 @@ export const appSettings = pgTable("app_settings", {
   value: text("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Usulan anggota untuk mengganti nama atau nomor WhatsApp; harus disetujui bendahara atau developer. */
+export const memberChangeRequests = pgTable(
+  "member_change_requests",
+  {
+    id: serial("id").primaryKey(),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id),
+    proposedNama: text("proposed_nama"),
+    proposedWhatsapp: text("proposed_whatsapp"),
+    note: text("note"),
+    status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    reviewedByUserId: integer("reviewed_by_user_id").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+  },
+  (t) => [index("member_change_requests_status_idx").on(t.status)],
+);
