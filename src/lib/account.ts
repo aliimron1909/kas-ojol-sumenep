@@ -63,3 +63,23 @@ export function checkAccountChange(
   if (developersAfter < 1) return "Harus ada minimal satu akun developer yang aktif";
   return null;
 }
+
+/** Nama tampilan: 2 sampai 60 karakter, spasi ganda dirapikan. */
+export function validateDisplayName(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const value = String(raw ?? "").trim().replace(/\s+/g, " ");
+  if (value.length < 2 || value.length > 60) return { ok: false, error: "Nama harus 2 sampai 60 karakter" };
+  return { ok: true, value };
+}
+
+export const USERNAME_HELP = "Username 3 sampai 30 karakter: huruf kecil, angka, titik, garis bawah, atau strip";
+
+export function validateUsername(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const value = normalizeUsername(raw);
+  if (!/^[a-z0-9._-]{3,30}$/.test(value)) return { ok: false, error: USERNAME_HELP };
+  return { ok: true, value };
+}
+
+/** Username akun developer tetap (dipakai oleh seed dan akun super admin). */
+export function canChangeUsername(role: Role): boolean {
+  return role !== "developer";
+}

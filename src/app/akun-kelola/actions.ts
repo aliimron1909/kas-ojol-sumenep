@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "../../db/client";
-import { checkAccountChange, parseRole, validateNewAccount, ROLE_LABEL } from "../../lib/account";
+import { canChangeUsername, checkAccountChange, parseRole, validateNewAccount, validateUsername, ROLE_LABEL } from "../../lib/account";
 import { writeAudit } from "../../lib/audit";
 import { requireDeveloper } from "../../lib/auth";
 import { ForbiddenError } from "../../lib/permissions";
@@ -113,6 +113,39 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
       summary: `Mengatur ulang kata sandi akun ${target.username}`,
     });
     return { ok: "Kata sandi diganti" };
+  } catch (e) {
+    if (e instanceof ForbiddenError) return FORBIDDEN;
+    throw e;
+  }
+}
+
+export async function renameUsernameAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const session = await requireDeveloper();
+    const id = Number(formData.get("id"));
+    if (!Number.isInteger(id)) return { error: "Akun tidak valid" };
+    const parsed = validateUsername(formData.get("username"));
+    if (!parsed.ok) return { error: parsed.error };
+    const db = getDb();
+    const [target] = await db
+      .select({ username: schema.users.username, role: schema.users.role })
+      .from(schema.users)
+      .where(eq(schema.users.id, id))
+      .limit(1);
+    if (!target) return { error: "Akun tidak ditemukan" };
+    if (!canChangeUsername(target.role)) return { error: "Username akun developer tetap dan tidak bisa diubah" };
+    if (parsed.value === target.username) return { ok: "Username tidak berubah" };
+    const [taken] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.username, parsed.value)).limit(1);
+    if (taken) return { error: "Username sudah dipakai" };
+    await db.update(schema.users).set({ username: parsed.value }).where(eq(schema.users.id, id));
+    await writeAudit(session, {
+      action: "ubah_username_akun",
+      targetTable: "users",
+      targetId: id,
+      summary: `Mengubah username ${target.username} menjadi ${parsed.value}`,
+    });
+    revalidatePath("/akun-kelola");
+    return { ok: "Username diganti" };
   } catch (e) {
     if (e instanceof ForbiddenError) return FORBIDDEN;
     throw e;

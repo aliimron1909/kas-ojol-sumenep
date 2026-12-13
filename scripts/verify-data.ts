@@ -10,7 +10,8 @@ import { LOCK_GRACE_MS, LOCK_INIT_SCRIPT, shouldLockOnResume, shouldLockOnStart 
 import { buildArrearsList, generatePublicToken, isValidTokenShape, tokensEqual, totalOwed } from "../src/lib/transparency";
 import { buildMonthlyReport, parseMonthParam } from "../src/lib/monthly-report";
 import { describeChange, isNoChange, validateChangeRequest } from "../src/lib/change-request";
-import { ROLE_LABEL, checkAccountChange, parseRole, validateNewAccount } from "../src/lib/account";
+import { validateAvatarDataUrl, AVATAR_PREFIX } from "../src/lib/avatar";
+import { ROLE_LABEL, canChangeUsername, checkAccountChange, validateDisplayName, validateUsername, parseRole, validateNewAccount } from "../src/lib/account";
 import { reminderLink, reminderMessage } from "../src/lib/reminder";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
@@ -694,6 +695,31 @@ async function main() {
     assert.ok(link && link.startsWith("https://wa.me/6281234567890?text="));
     assert.equal(reminderLink(null, msg), null);
     assert.equal(reminderLink("123", msg), null);
+  }
+
+  // Profil: nama, username, foto
+  {
+    const nm = validateDisplayName("  Siti   Aminah ");
+    assert.ok(nm.ok);
+    if (nm.ok) assert.equal(nm.value, "Siti Aminah");
+    assert.equal(validateDisplayName("A").ok, false);
+    assert.equal(validateDisplayName("x".repeat(61)).ok, false);
+    const un = validateUsername(" Siti.A ");
+    assert.ok(un.ok);
+    if (un.ok) assert.equal(un.value, "siti.a");
+    assert.equal(validateUsername("a b").ok, false);
+    assert.equal(validateUsername("ab").ok, false);
+    assert.equal(canChangeUsername("developer"), false);
+    assert.equal(canChangeUsername("bendahara"), true);
+
+    const jpegB64 = "/9j/" + "A".repeat(96);
+    const goodPhoto = validateAvatarDataUrl(AVATAR_PREFIX + jpegB64);
+    assert.ok(goodPhoto.ok);
+    assert.equal(validateAvatarDataUrl("data:image/png;base64," + jpegB64).ok, false);
+    assert.equal(validateAvatarDataUrl(AVATAR_PREFIX + "AAAA" + "A".repeat(96)).ok, false);
+    assert.equal(validateAvatarDataUrl(AVATAR_PREFIX + "/9j/!!!!").ok, false);
+    assert.equal(validateAvatarDataUrl(AVATAR_PREFIX + "/9j/" + "A".repeat(4 * 60000)).ok, false);
+    assert.equal(validateAvatarDataUrl(null).ok, false);
   }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

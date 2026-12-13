@@ -1,11 +1,12 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import AppShell from "../../components/AppShell";
+import AppShell, { initials } from "../../components/AppShell";
 import LockToggle from "../../components/LockToggle";
+import ProfileForms from "../../components/ProfileForms";
 import PublicLinkCard from "../../components/PublicLinkCard";
 import ThemeToggle from "../../components/ThemeToggle";
-import { ROLE_LABEL } from "../../lib/account";
+import { ROLE_LABEL, canChangeUsername } from "../../lib/account";
 import { getSession } from "../../lib/auth";
 import { APP_VERSION } from "../../lib/constants";
 import { canImport, canMutate } from "../../lib/permissions";
@@ -46,6 +47,14 @@ export default async function AkunPage() {
             </button>
           </form>
         </section>
+
+        <ProfileForms
+          userId={session.id}
+          initials={initials(session.name)}
+          name={session.name}
+          username={session.username}
+          canEditUsername={canChangeUsername(session.role)}
+        />
 
         <section className="card flex flex-col p-2 text-sm">
           <Link href="/tunggakan" className="rounded-lg px-3 py-3 font-medium">
