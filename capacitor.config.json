@@ -7,7 +7,7 @@
     "adjustMarginsForEdgeToEdge": "disable"
   },
   "server": {
-    "url": "https://kas-ojol-sumenep-inky.vercel.app",
+    "url": "https://kasojolsumenep.my.id",
     "androidScheme": "https",
     "cleartext": false
   }
