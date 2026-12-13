@@ -1,7 +1,8 @@
 import Link from "next/link";
+import AnnouncementBanner from "../components/AnnouncementBanner";
 import AppShell from "../components/AppShell";
 import InstallPrompt from "../components/InstallPrompt";
-import NativeInsets from "../components/NativeInsets";
+import PublicPage from "../components/PublicPage";
 import PublicSummary from "../components/PublicSummary";
 import ThemeToggle from "../components/ThemeToggle";
 import QuickAdd from "../components/QuickAdd";
@@ -12,7 +13,7 @@ import { fetchLatestApk } from "../lib/github";
 import { formatRupiah } from "../lib/format";
 import { MONTH_NAMES, computeDashboard, computeTrend, jakartaYearMonth } from "../lib/kas";
 import { canMutate } from "../lib/permissions";
-import { loadExpenses, loadMembers, loadPayments, loadTotals, loadYears } from "../lib/queries";
+import { loadAnnouncement, loadExpenses, loadMembers, loadPayments, loadTotals, loadYears } from "../lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +32,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   if (!session) {
     const apk = await fetchLatestApk();
     return (
-      <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 py-6">
-        <NativeInsets />
+      <PublicPage>
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -54,7 +54,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         <p className="pb-4 text-center text-xs opacity-50">
           Pengurus (bendahara, ketua, pengawas) masuk lewat tombol Masuk untuk mengelola kas.
         </p>
-      </main>
+      </PublicPage>
     );
   }
 
@@ -79,6 +79,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const years = await loadYears();
   const earliest = years.length ? Math.min(...years) : now.year;
   const chartYear = clampChartYear(yearParam, now.year, earliest);
+  const announcement = await loadAnnouncement();
   const [chartPayments, chartExpenses] =
     chartYear === now.year ? [payments, expenses] : await Promise.all([loadPayments(chartYear), loadExpenses(chartYear)]);
   const trend = computeTrend(chartPayments, chartExpenses, chartYear);
@@ -88,6 +89,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   return (
     <AppShell session={session} active="dashboard">
       <div className="flex flex-col gap-4">
+        {announcement ? <AnnouncementBanner text={announcement.text} by={announcement.by} at={announcement.at} /> : null}
         <section className="card p-5">
           <p className="text-sm opacity-70">Saldo Kas Bersih</p>
           <p className="mt-1 text-3xl font-bold">{formatRupiah(d.saldo)}</p>

@@ -29,6 +29,11 @@ export function canReviewChangeRequests(role: Role | null | undefined): boolean 
   return role === "bendahara" || role === "ketua" || role === "pengawas" || role === "developer";
 }
 
+/** Pengumuman untuk anggota boleh dibuat oleh salah satu dari empat akun pengurus. */
+export function canPostAnnouncement(role: Role | null | undefined): boolean {
+  return role === "bendahara" || role === "ketua" || role === "pengawas" || role === "developer";
+}
+
 /** Status HTTP untuk percobaan mengubah data: 200 diizinkan, 401 belum masuk, 403 ditolak. */
 export function guardMutation(role: Role | null | undefined): 200 | 401 | 403 {
   if (!role) return 401;

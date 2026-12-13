@@ -16,8 +16,9 @@ import { reminderLink, reminderMessage } from "../src/lib/reminder";
 import { installMode } from "../src/lib/install-prompt";
 import { axisLabel, clampChartYear, niceScale } from "../src/lib/chart";
 import { arrearsHue, arrearsTone } from "../src/lib/arrears-color";
+import { ANNOUNCEMENT_MAX, parseAnnouncement, serializeAnnouncement, validateAnnouncement } from "../src/lib/announcement";
 import { signToken, verifyToken } from "../src/lib/session-token";
-import { ForbiddenError, assertCanMutate, canImport, canMutate, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
+import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
   generateExpenseCode,
   baseTrxCode,
@@ -767,6 +768,24 @@ async function main() {
     assert.equal(arrearsHue(99, 6), 0);
     assert.ok(arrearsTone(2, 6).bg.startsWith("hsla("));
     assert.notEqual(arrearsTone(1, 6).stripe, arrearsTone(6, 6).stripe);
+  }
+
+  // Pengumuman pengurus
+  {
+    const ok = validateAnnouncement("  Iuran Desember sampai tgl 20.\n\n\n\nTerima kasih  ");
+    assert.ok(ok.ok);
+    if (ok.ok) assert.equal(ok.text, "Iuran Desember sampai tgl 20.\n\nTerima kasih");
+    const empty = validateAnnouncement("   ");
+    assert.ok(empty.ok);
+    if (empty.ok) assert.equal(empty.text, "");
+    assert.equal(validateAnnouncement("x".repeat(ANNOUNCEMENT_MAX + 1)).ok, false);
+    const saved = parseAnnouncement(serializeAnnouncement({ text: "Halo", by: "Ali (Developer)", at: "2026-12-14T00:00:00.000Z" }));
+    assert.equal(saved?.text, "Halo");
+    assert.equal(parseAnnouncement("bukan json"), null);
+    assert.equal(parseAnnouncement(JSON.stringify({ text: "  " })), null);
+    assert.equal(parseAnnouncement(null), null);
+    assert.equal(canPostAnnouncement("pengawas"), true);
+    assert.equal(canPostAnnouncement(null), false);
   }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

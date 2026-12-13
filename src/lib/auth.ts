@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { Role } from "./constants";
-import { ForbiddenError, assertCanMutate, canImport, canReviewChangeRequests } from "./permissions";
+import { ForbiddenError, assertCanMutate, canImport, canPostAnnouncement, canReviewChangeRequests } from "./permissions";
 import { getAuthSecret, signToken, verifyToken } from "./session-token";
 
 export const SESSION_COOKIE = "kas_session";
@@ -70,5 +70,13 @@ export async function requireDeveloper(): Promise<SessionUser> {
   const session = await getSession();
   if (!session) throw new ForbiddenError(401);
   if (!canImport(session.role)) throw new ForbiddenError(403);
+  return session;
+}
+
+/** Pembuat pengumuman: bendahara, ketua, pengawas, atau developer. Melempar ForbiddenError (401/403). */
+export async function requirePengurus(): Promise<SessionUser> {
+  const session = await getSession();
+  if (!session) throw new ForbiddenError(401);
+  if (!canPostAnnouncement(session.role)) throw new ForbiddenError(403);
   return session;
 }
