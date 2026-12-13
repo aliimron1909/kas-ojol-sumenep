@@ -48,6 +48,48 @@ public class RfFilePlugin extends Plugin {
         }
     }
 
+    /** Membagikan teks (mis. laporan bulanan); whatsapp=true mencoba langsung ke WhatsApp dulu. */
+    @PluginMethod
+    public void shareText(PluginCall call) {
+        String text = call.getString("text", "");
+        boolean whatsapp = Boolean.TRUE.equals(call.getBoolean("whatsapp", false));
+        if (text == null || text.isEmpty()) {
+            call.reject("Teks kosong.");
+            return;
+        }
+        try {
+            Context context = getContext();
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            boolean direct = false;
+            if (whatsapp) {
+                for (String pkg : new String[] {"com.whatsapp", "com.whatsapp.w4b"}) {
+                    Intent targeted = new Intent(send);
+                    targeted.setPackage(pkg);
+                    targeted.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        context.startActivity(targeted);
+                        direct = true;
+                        break;
+                    } catch (Exception ignored) {
+                        // WhatsApp tidak terpasang: coba berikutnya, lalu menu bagikan.
+                    }
+                }
+            }
+            if (!direct) {
+                Intent chooser = Intent.createChooser(send, "Bagikan laporan");
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(chooser);
+            }
+            JSObject result = new JSObject();
+            result.put("direct", direct);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject(e.getMessage() == null ? "Gagal membagikan laporan." : e.getMessage());
+        }
+    }
+
     /** Membagikan berkas lewat menu Android; whatsapp=true mencoba langsung ke WhatsApp dulu. */
     @PluginMethod
     public void share(PluginCall call) {

@@ -104,6 +104,10 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
         <ExportActions query={exportQuery.toString()} />
 
+        <Link href="/laporan" className="btn-ghost self-start">
+          Laporan bulanan untuk WhatsApp
+        </Link>
+
         <p className="text-sm opacity-70">
           {filtered.length} transaksi. Urutan: terbaru di atas.
         </p>
