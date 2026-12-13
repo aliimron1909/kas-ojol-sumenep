@@ -14,6 +14,7 @@ import { validateAvatarDataUrl, AVATAR_PREFIX } from "../src/lib/avatar";
 import { ROLE_LABEL, canChangeUsername, checkAccountChange, validateDisplayName, validateUsername, parseRole, validateNewAccount } from "../src/lib/account";
 import { reminderLink, reminderMessage } from "../src/lib/reminder";
 import { installMode } from "../src/lib/install-prompt";
+import { axisLabel, clampChartYear, niceScale } from "../src/lib/chart";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -733,6 +734,26 @@ async function main() {
     assert.equal(installMode(desktopUa, false, false), "none");
     assert.equal(installMode(androidUa, true, false), "none");
     assert.equal(installMode(androidUa, false, true), "none");
+  }
+
+  // Grafik: skala sumbu dan batas tahun
+  {
+    const sc = niceScale(250_000);
+    assert.equal(sc.top, 300_000);
+    assert.deepEqual(sc.ticks, [0, 100_000, 200_000, 300_000]);
+    const big = niceScale(325_000_000);
+    assert.equal(big.top, 400_000_000);
+    assert.ok(big.ticks[0] === 0 && big.ticks.length >= 3);
+    assert.equal(niceScale(0).top, 100_000);
+    assert.equal(axisLabel(0), "0rb");
+    assert.equal(axisLabel(50_000), "50rb");
+    assert.equal(axisLabel(300_000_000), "300jt");
+    assert.equal(axisLabel(1_500_000), "1,5jt");
+    assert.equal(clampChartYear(2027, 2026, 2025), 2026);
+    assert.equal(clampChartYear(2025, 2026, 2025), 2025);
+    assert.equal(clampChartYear(2020, 2026, 2025), 2025);
+    assert.equal(clampChartYear(Number.NaN, 2026, 2025), 2026);
+    assert.equal(clampChartYear(2026, 2026, 2030), 2026);
   }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
