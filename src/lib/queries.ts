@@ -198,3 +198,45 @@ export async function loadExpense(id: number): Promise<ExpenseDetail | null> {
     .limit(1);
   return rows[0] ?? null;
 }
+
+export const PUBLIC_TOKEN_KEY = "public_token";
+
+/** Nilai pengaturan, atau null bila belum ada (atau tabel belum dibuat lewat workflow Database). */
+export async function getSetting(key: string): Promise<string | null> {
+  try {
+    const rows = await getDb()
+      .select({ value: schema.appSettings.value })
+      .from(schema.appSettings)
+      .where(eq(schema.appSettings.key, key))
+      .limit(1);
+    return rows[0]?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setSetting(key: string, value: string): Promise<void> {
+  await getDb()
+    .insert(schema.appSettings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value, updatedAt: new Date() } });
+}
+
+export async function deleteSetting(key: string): Promise<void> {
+  await getDb().delete(schema.appSettings).where(eq(schema.appSettings.key, key));
+}
+
+export async function loadRecentExpenses(limit: number): Promise<ExpenseDetail[]> {
+  return getDb()
+    .select({
+      id: schema.expenses.id,
+      expenseDate: schema.expenses.expenseDate,
+      category: schema.expenses.category,
+      description: schema.expenses.description,
+      amount: schema.expenses.amount,
+      trxCode: schema.expenses.trxCode,
+    })
+    .from(schema.expenses)
+    .orderBy(desc(schema.expenses.expenseDate), desc(schema.expenses.id))
+    .limit(limit);
+}

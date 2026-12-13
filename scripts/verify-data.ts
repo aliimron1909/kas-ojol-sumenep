@@ -5,8 +5,9 @@ import { formatRupiah, normalizeWhatsapp } from "../src/lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, INITIAL_BALANCE } from "../src/lib/constants";
 import { buildImport, cleanName, importTrxCode, isSummaryRow, parseKasWorkbook } from "../src/lib/import-xlsx";
 import { cleanBody, isNewerBuild, isUserFacing, parseReleaseTag, splitTitle } from "../src/lib/changelog";
-import { fileNameFromDisposition, shareMessage, whatsappTextLink } from "../src/lib/export-share";
+import { fileNameFromDisposition, publicLinkMessage, shareMessage, whatsappTextLink } from "../src/lib/export-share";
 import { LOCK_GRACE_MS, LOCK_INIT_SCRIPT, shouldLockOnResume, shouldLockOnStart } from "../src/lib/app-lock";
+import { buildArrearsList, generatePublicToken, isValidTokenShape, tokensEqual, totalOwed } from "../src/lib/transparency";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -568,6 +569,29 @@ async function main() {
     assert.ok(readFileSync("android-native-patch/java/MainActivity.java", "utf8").includes("RfUpdatePlugin"));
     const banner = readFileSync("src/components/UpdateBanner.tsx", "utf8");
     assert.ok(banner.includes('"RfUpdate", "start"') && banner.includes('"RfUpdate", "install"'));
+  });
+
+  await check("Kas Terbuka: token tautan, daftar tunggakan nama lengkap, dan pesan WhatsApp", () => {
+    const token = generatePublicToken();
+    assert.equal(token.length, 32);
+    assert.ok(isValidTokenShape(token));
+    assert.notEqual(token, generatePublicToken());
+    assert.ok(!isValidTokenShape("pendek") && !isValidTokenShape(`${token}x`) && !isValidTokenShape(12345));
+    assert.ok(tokensEqual(token, token));
+    assert.ok(!tokensEqual(token, `${token.slice(0, 31)}${token[31] === "A" ? "B" : "A"}`));
+    assert.ok(!tokensEqual(token, null) && !tokensEqual("", ""));
+    const base = { whatsappNumber: null, platform: "lainnya" as const, months: [], total: 0, paidCount: 0 };
+    const rows = buildArrearsList([
+      { ...base, id: 1, nomorUrut: 1, nama: "Achmad Fauzi", isActive: true, arrears: 2 },
+      { ...base, id: 2, nomorUrut: 2, nama: "Budi Santoso", isActive: true, arrears: 5 },
+      { ...base, id: 3, nomorUrut: 3, nama: "Citra Dewi", isActive: false, arrears: 9 },
+      { ...base, id: 4, nomorUrut: 4, nama: "Dedi Lunas", isActive: true, arrears: 0 },
+      { ...base, id: 5, nomorUrut: 5, nama: "Eko Prasetyo", isActive: true, arrears: 5 },
+    ]);
+    assert.deepEqual(rows.map((r) => r.nama), ["Budi Santoso", "Eko Prasetyo", "Achmad Fauzi"]);
+    assert.equal(rows[0].owed, 25000);
+    assert.equal(totalOwed(rows), 60000);
+    assert.ok(publicLinkMessage("https://x.id/terbuka/abc").endsWith("https://x.id/terbuka/abc"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

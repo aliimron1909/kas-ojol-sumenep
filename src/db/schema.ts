@@ -75,3 +75,10 @@ export const auditLogs = pgTable(
   },
   (t) => [index("audit_logs_created_at_idx").on(t.createdAt)],
 );
+
+/** Pengaturan aplikasi sederhana (mis. tautan Kas Terbuka). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

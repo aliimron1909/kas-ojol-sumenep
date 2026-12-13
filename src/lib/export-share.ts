@@ -22,3 +22,7 @@ export function shareMessage(format: ExportFormat): string {
 export function whatsappTextLink(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+export function publicLinkMessage(url: string): string {
+  return `Kas Ojol Sumenep: lihat saldo kas, kas keluar, dan daftar iuran yang belum dibayar di sini: ${url}`;
+}
