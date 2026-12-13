@@ -2,6 +2,7 @@ import { formatRupiah } from "../lib/format";
 import { DEFAULT_MONTHLY_AMOUNT, MONTH_NAMES, buildMatrix, computeDashboard, jakartaYearMonth } from "../lib/kas";
 import { formatShortDate } from "../lib/ledger";
 import { loadAnnouncement, loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals } from "../lib/queries";
+import { generalPaymentMessage, memberPaymentMessage, paymentLink } from "../lib/payment";
 import { arrearsTone } from "../lib/arrears-color";
 import { buildArrearsList, totalOwed } from "../lib/transparency";
 import AnnouncementBanner from "./AnnouncementBanner";
@@ -48,6 +49,10 @@ export default async function PublicSummary() {
       nama: m.nama,
       months: m.arrears,
       owedText: formatRupiah(m.arrears * DEFAULT_MONTHLY_AMOUNT),
+      payHref:
+        m.arrears > 0
+          ? paymentLink(memberPaymentMessage(m.nomorUrut, m.nama, m.arrears, m.arrears * DEFAULT_MONTHLY_AMOUNT))
+          : null,
       bg: tone?.bg ?? null,
       stripe: tone?.stripe ?? null,
     };
@@ -65,6 +70,10 @@ export default async function PublicSummary() {
         </p>
       </section>
 
+      <a href={paymentLink(generalPaymentMessage())} target="_blank" rel="noopener noreferrer" className="btn text-center">
+        Bayar iuran lewat WhatsApp bendahara
+      </a>
+
       <section className="grid grid-cols-2 gap-3">
         <Stat label="Total pemasukan iuran" value={formatRupiah(d.totalIncome)} />
         <Stat label="Total kas keluar" value={formatRupiah(d.totalExpense)} />
@@ -81,11 +90,10 @@ export default async function PublicSummary() {
         <TrendChart data={d.trend} year={now.year} initialMonth={now.month} />
       </section>
 
+      {recent.length > 0 ? (
       <section className="card p-4">
         <h2 className="text-sm font-semibold">Penggunaan kas (kas keluar)</h2>
-        {recent.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">Belum ada kas keluar.</p>
-        ) : (
+        {(
           <ul className="mt-2 flex flex-col divide-y" style={{ borderColor: "var(--border)" }}>
             {recent.map((e) => (
               <li key={e.id} className="flex items-start justify-between gap-3 py-2 text-sm">
@@ -104,6 +112,7 @@ export default async function PublicSummary() {
           </ul>
         )}
       </section>
+      ) : null}
 
       <section className="card p-4">
         <h2 className="text-sm font-semibold">

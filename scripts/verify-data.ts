@@ -17,6 +17,7 @@ import { installMode } from "../src/lib/install-prompt";
 import { axisLabel, clampChartYear, niceScale } from "../src/lib/chart";
 import { arrearsHue, arrearsTone } from "../src/lib/arrears-color";
 import { ANNOUNCEMENT_MAX, parseAnnouncement, serializeAnnouncement, validateAnnouncement } from "../src/lib/announcement";
+import { BENDAHARA_WHATSAPP, generalPaymentMessage, memberPaymentMessage, paymentLink } from "../src/lib/payment";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -786,6 +787,15 @@ async function main() {
     assert.equal(parseAnnouncement(null), null);
     assert.equal(canPostAnnouncement("pengawas"), true);
     assert.equal(canPostAnnouncement(null), false);
+  }
+
+  // Pembayaran lewat WhatsApp bendahara
+  {
+    assert.equal(BENDAHARA_WHATSAPP, "6285230304386");
+    assert.ok(paymentLink(generalPaymentMessage()).startsWith("https://wa.me/6285230304386?text="));
+    const pm = memberPaymentMessage(12, "Budi", 3, 15000);
+    assert.ok(pm.includes("Budi") && pm.includes("no. 12") && pm.includes("3 bulan") && pm.includes("Rp 15.000"));
+    assert.ok(paymentLink(pm).includes(encodeURIComponent("Budi")));
   }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
