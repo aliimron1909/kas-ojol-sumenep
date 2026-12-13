@@ -72,6 +72,9 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl font-bold">Anggota dan iuran {year}</h1>
           <div className="flex items-center gap-2">
+            <Link href="/tunggakan" className="btn-ghost">
+              Tunggakan
+            </Link>
             <Link href="/usulan" className="btn-ghost">
               Usulan{pendingChanges > 0 ? ` (${pendingChanges})` : ""}
             </Link>
