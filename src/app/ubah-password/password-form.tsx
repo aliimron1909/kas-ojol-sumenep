@@ -10,7 +10,7 @@ export default function PasswordForm() {
   const [state, action, pending] = useActionState(changePasswordAction, initial);
 
   return (
-    <form action={action} className="card flex flex-col gap-4 p-6">
+    <form action={action} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1 text-sm">
         Kata sandi lama
         <input name="oldPassword" type="password" autoComplete="current-password" required className="field" />

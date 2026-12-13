@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /** Foto profil dengan cadangan inisial bila belum ada foto. */
-export default function UserAvatar({ userId, initials, size = 36 }: { userId: number; initials: string; size?: number }) {
+export default function UserAvatar({ userId, initials, size = 36, version = 0 }: { userId: number; initials: string; size?: number; version?: number }) {
   const [failed, setFailed] = useState(false);
   return (
     <span
@@ -15,7 +15,7 @@ export default function UserAvatar({ userId, initials, size = 36 }: { userId: nu
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={`/api/avatar/${userId}`}
+          src={`/api/avatar/${userId}${version ? `?v=${version}` : ""}`}
           alt=""
           width={size}
           height={size}

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "../app/actions";
 import {
   removeAvatarAction,
@@ -47,12 +47,14 @@ export default function ProfileForms({
   name,
   username,
   canEditUsername,
+  onPhotoChanged,
 }: {
   userId: number;
   initials: string;
   name: string;
   username: string;
   canEditUsername: boolean;
+  onPhotoChanged?: () => void;
 }) {
   const [nameState, nameAction, namePending] = useActionState(updateNameAction, initial);
   const [userState, userAction, userPending] = useActionState(updateUsernameAction, initial);
@@ -61,6 +63,11 @@ export default function ProfileForms({
   const [localError, setLocalError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (photoState.ok || removeState.ok) onPhotoChanged?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoState, removeState]);
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -81,7 +88,7 @@ export default function ProfileForms({
   }
 
   return (
-    <section className="card flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
         <UserAvatar key={`${version}-${photoState.ok ?? ""}-${removeState.ok ?? ""}`} userId={userId} initials={initials} size={72} />
         <div className="flex flex-col gap-2">
@@ -133,6 +140,6 @@ export default function ProfileForms({
       ) : (
         <p className="text-xs opacity-70">Username akun developer tetap: @{username}</p>
       )}
-    </section>
+    </div>
   );
 }
