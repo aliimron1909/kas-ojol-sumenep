@@ -21,6 +21,7 @@ import { BENDAHARA_WHATSAPP, generalPaymentMessage, memberPaymentMessage, paymen
 import { SESSION_TTL_SECONDS, isSessionRevoked, issuedAtFromExp, sessionRevokeKey } from "../src/lib/session-revoke";
 import { buildBackupWorkbook } from "../src/lib/backup-xlsx";
 import { buildReceiptPdf, receiptPdfLines } from "../src/lib/receipt-pdf";
+import { buildGroupReminder, reminderDayKey } from "../src/lib/reminder";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -837,6 +838,15 @@ async function main() {
     assert.equal(lines.find((l) => l[0] === "Sisa tunggakan")![1], "Lunas");
     const pdf = await buildReceiptPdf(input);
     assert.equal(Buffer.from(pdf.slice(0, 5)).toString("latin1"), "%PDF-");
+  });
+
+  await check("pengingat grup memuat daftar, total, dan kondisi lunas", () => {
+    const text = buildGroupReminder([{ nomorUrut: 3, nama: "Siti", months: 2, owed: 10000 }, { nomorUrut: 5, nama: "Andi", months: 1, owed: 5000 }], 2026, "14 Desember 2026");
+    assert.ok(text.includes("3. Siti - 2 bulan"));
+    assert.ok(text.includes("2 anggota"));
+    assert.ok(text.includes(formatRupiah(15000)));
+    assert.ok(buildGroupReminder([], 2026, "14 Desember 2026").includes("sudah lunas"));
+    assert.equal(reminderDayKey("2026-12-14"), "kas_diingatkan_2026-12-14");
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
