@@ -20,6 +20,7 @@ import { ANNOUNCEMENT_MAX, parseAnnouncement, serializeAnnouncement, validateAnn
 import { BENDAHARA_WHATSAPP, generalPaymentMessage, memberPaymentMessage, paymentLink } from "../src/lib/payment";
 import { SESSION_TTL_SECONDS, isSessionRevoked, issuedAtFromExp, sessionRevokeKey } from "../src/lib/session-revoke";
 import { buildBackupWorkbook } from "../src/lib/backup-xlsx";
+import { buildReceiptPdf, receiptPdfLines } from "../src/lib/receipt-pdf";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -827,6 +828,15 @@ async function main() {
     assert.equal(wb.getWorksheet("Iuran")!.getRow(2).getCell(6).value, "Maret");
     assert.equal(wb.getWorksheet("Iuran")!.getRow(2).getCell(7).value, 5000);
     assert.equal(wb.getWorksheet("Kas keluar")!.getRow(2).getCell(3).value, "Santunan");
+  });
+
+  await check("kuitansi PDF berisi data dan berformat PDF", async () => {
+    const input = { trxCode: "TRX-20261214-ABCDE", paidAt: new Date("2026-12-14T03:00:00Z"), nama: "Budi", platform: "gojek" as const, year: 2026, months: [11, 12], total: 10000, arrears: 0 };
+    const lines = receiptPdfLines(input);
+    assert.equal(lines.find((l) => l[0] === "Bulan dibayar")![1], "November, Desember 2026");
+    assert.equal(lines.find((l) => l[0] === "Sisa tunggakan")![1], "Lunas");
+    const pdf = await buildReceiptPdf(input);
+    assert.equal(Buffer.from(pdf.slice(0, 5)).toString("latin1"), "%PDF-");
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
