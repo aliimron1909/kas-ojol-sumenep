@@ -19,6 +19,7 @@ import { arrearsHue, arrearsTone } from "../src/lib/arrears-color";
 import { ANNOUNCEMENT_MAX, parseAnnouncement, serializeAnnouncement, validateAnnouncement } from "../src/lib/announcement";
 import { BENDAHARA_WHATSAPP, generalPaymentMessage, memberPaymentMessage, paymentLink } from "../src/lib/payment";
 import { SESSION_TTL_SECONDS, isSessionRevoked, issuedAtFromExp, sessionRevokeKey } from "../src/lib/session-revoke";
+import { buildBackupWorkbook } from "../src/lib/backup-xlsx";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -811,6 +812,22 @@ async function main() {
     assert.equal(isSessionRevoked(expAt, String(issued + 1)), true);
     assert.equal(sessionRevokeKey(7), "sessions_valid_from:7");
   }
+
+  await check("cadangan Excel memuat semua sheet dan angka benar", async () => {
+    const buf = await buildBackupWorkbook({
+      members: [{ nomorUrut: 1, nama: "Budi", whatsappNumber: "6281234567890", platform: "lainnya", isActive: true }],
+      payments: [{ nomorUrut: 1, nama: "Budi", year: 2026, month: 3, amount: 5000, trxCode: "TRX-20261214-ABCDE", notes: null, paidAt: new Date("2026-12-14T03:00:00Z") }],
+      expenses: [{ expenseDate: "2026-12-10", category: "Santunan", description: "Anggota sakit", amount: 2000, trxCode: "KLR-20261210-ZZZZZ" }],
+      generatedAt: new Date("2026-12-14T03:00:00Z"),
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    assert.deepEqual(wb.worksheets.map((w) => w.name), ["Ringkasan", "Anggota", "Iuran", "Kas keluar"]);
+    assert.equal(wb.getWorksheet("Ringkasan")!.getCell("B8").value, 3000);
+    assert.equal(wb.getWorksheet("Iuran")!.getRow(2).getCell(6).value, "Maret");
+    assert.equal(wb.getWorksheet("Iuran")!.getRow(2).getCell(7).value, 5000);
+    assert.equal(wb.getWorksheet("Kas keluar")!.getRow(2).getCell(3).value, "Santunan");
+  });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
