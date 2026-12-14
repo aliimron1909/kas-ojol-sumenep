@@ -913,7 +913,11 @@ async function main() {
       assert.ok(src.includes("getStaffSession()"), `${f} harus memakai getStaffSession`);
       assert.ok(!/\bgetSession\(\)/.test(src), `${f} tidak boleh memakai getSession`);
     }
-    assert.ok(readFileSync("src/app/page.tsx", "utf8").includes('redirect("/saya")'));
+    assert.ok(!readFileSync("src/app/page.tsx", "utf8").includes('redirect("/saya")'));
+    const shell = readFileSync("src/components/AppShell.tsx", "utf8");
+    assert.ok(shell.includes("MEMBER_NAV") && shell.includes('"grid-cols-3"'));
+    const actions = readFileSync("src/app/saya/actions.ts", "utf8");
+    assert.ok(actions.includes('session.role !== "anggota"') && actions.includes("loadLinkedMemberId"));
     const kuitansi = readFileSync("src/app/api/kuitansi/[id]/route.ts", "utf8");
     assert.ok(kuitansi.includes("loadLinkedMemberId"));
   });

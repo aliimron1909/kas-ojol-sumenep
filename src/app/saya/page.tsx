@@ -7,7 +7,8 @@ import { formatRupiah } from "../../lib/format";
 import { MONTH_NAMES, MONTH_SHORT, PLATFORM_LABEL, countArrears, jakartaYearMonth } from "../../lib/kas";
 import { DEFAULT_MONTHLY_AMOUNT } from "../../lib/constants";
 import { memberPaymentLink, myPaymentRows } from "../../lib/member-view";
-import { loadAnnouncement, loadLinkedMemberId, loadMember, loadMemberPayments } from "../../lib/queries";
+import { loadAnnouncement, loadLinkedMemberId, loadMember, loadMemberChangeRequests, loadMemberPayments } from "../../lib/queries";
+import MyDataForm from "./my-data-form";
 import { formatDateId, baseTrxCode } from "../../lib/receipt";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,13 @@ export default async function SayaPage() {
   }
 
   const now = jakartaYearMonth(new Date());
-  const [payments, announcement] = await Promise.all([loadMemberPayments(member.id, now.year), loadAnnouncement()]);
+  const [payments, announcement, requests] = await Promise.all([
+    loadMemberPayments(member.id, now.year),
+    loadAnnouncement(),
+    loadMemberChangeRequests(member.id),
+  ]);
+  const waiting = requests.find((r) => r.status === "pending");
+  const last = requests.find((r) => r.status !== "pending");
   const paidFlags = Array.from({ length: 12 }, (_, i) => payments.some((p) => p.month === i + 1));
   const arrears = member.isActive ? countArrears(paidFlags, now.year, now) : 0;
   const owed = arrears * DEFAULT_MONTHLY_AMOUNT;
@@ -60,6 +67,17 @@ export default async function SayaPage() {
             </>
           )}
         </section>
+
+        <MyDataForm
+          nama={member.nama}
+          whatsapp={member.whatsappNumber ?? ""}
+          pendingText={waiting ? "Pengajuan Anda menunggu persetujuan pengurus." : null}
+        />
+        {!waiting && last ? (
+          <p className="text-xs opacity-70">
+            Pengajuan terakhir {last.status === "approved" ? "disetujui" : "ditolak"} pada {formatDateId(last.createdAt)}.
+          </p>
+        ) : null}
 
         <section className="card p-4">
           <h2 className="mb-2 text-sm font-semibold">Iuran {now.year}</h2>

@@ -322,3 +322,31 @@ export async function loadMemberAccount(memberId: number): Promise<MemberAccount
     return null;
   }
 }
+
+export type MyChangeRequest = {
+  id: number;
+  proposedNama: string | null;
+  proposedWhatsapp: string | null;
+  status: "pending" | "approved" | "rejected";
+  createdAt: Date;
+};
+
+/** Usulan terbaru satu anggota (tabel belum ada: daftar kosong). */
+export async function loadMemberChangeRequests(memberId: number, limit = 3): Promise<MyChangeRequest[]> {
+  try {
+    return await getDb()
+      .select({
+        id: schema.memberChangeRequests.id,
+        proposedNama: schema.memberChangeRequests.proposedNama,
+        proposedWhatsapp: schema.memberChangeRequests.proposedWhatsapp,
+        status: schema.memberChangeRequests.status,
+        createdAt: schema.memberChangeRequests.createdAt,
+      })
+      .from(schema.memberChangeRequests)
+      .where(eq(schema.memberChangeRequests.memberId, memberId))
+      .orderBy(desc(schema.memberChangeRequests.createdAt))
+      .limit(limit);
+  } catch {
+    return [];
+  }
+}
