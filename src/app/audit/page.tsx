@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
-import { getSession } from "../../lib/auth";
+import { getStaffSession } from "../../lib/auth";
 import { formatDateTimeWib } from "../../lib/ledger";
 import { loadAuditPage } from "../../lib/queries";
 
@@ -16,7 +16,7 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ hal?: string }> }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
 
   const requested = Math.max(1, Number((await searchParams).hal) || 1);

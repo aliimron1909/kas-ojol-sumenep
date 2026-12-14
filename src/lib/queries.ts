@@ -291,3 +291,34 @@ export async function countPendingChangeRequests(): Promise<number> {
 export async function loadAnnouncement(): Promise<Announcement | null> {
   return parseAnnouncement(await getSetting(ANNOUNCEMENT_KEY));
 }
+
+/** Id anggota yang terhubung ke akun anggota; null bila belum terhubung (atau tabel belum dibuat). */
+export async function loadLinkedMemberId(userId: number): Promise<number | null> {
+  try {
+    const rows = await getDb()
+      .select({ memberId: schema.memberAccounts.memberId })
+      .from(schema.memberAccounts)
+      .where(eq(schema.memberAccounts.userId, userId))
+      .limit(1);
+    return rows[0]?.memberId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export type MemberAccountInfo = { userId: number; username: string; isActive: boolean };
+
+/** Akun yang terhubung ke satu anggota; null bila belum ada (atau tabel belum dibuat). */
+export async function loadMemberAccount(memberId: number): Promise<MemberAccountInfo | null> {
+  try {
+    const rows = await getDb()
+      .select({ userId: schema.users.id, username: schema.users.username, isActive: schema.users.isActive })
+      .from(schema.memberAccounts)
+      .innerJoin(schema.users, eq(schema.memberAccounts.userId, schema.users.id))
+      .where(eq(schema.memberAccounts.memberId, memberId))
+      .limit(1);
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}

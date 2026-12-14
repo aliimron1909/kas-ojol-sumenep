@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../../components/AppShell";
-import { getSession } from "../../../../lib/auth";
+import { getStaffSession } from "../../../../lib/auth";
 import { DEFAULT_MONTHLY_AMOUNT } from "../../../../lib/constants";
 import { formatRupiah } from "../../../../lib/format";
 import { MONTH_NAMES, PLATFORM_LABEL, jakartaYearMonth } from "../../../../lib/kas";
@@ -21,7 +21,7 @@ export default async function PaymentPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tahun?: string }>;
 }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
   if (!canMutate(session.role)) redirect("/anggota");
 

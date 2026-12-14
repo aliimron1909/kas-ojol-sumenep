@@ -4,5 +4,5 @@ export const DEFAULT_MONTHLY_AMOUNT = 5000;
 export const INITIAL_BALANCE = 1930000;
 export const PLATFORMS = ["gojek", "grab", "shopeefood", "lainnya"] as const;
 export type Platform = (typeof PLATFORMS)[number];
-export const ROLES = ["bendahara", "ketua", "pengawas", "developer"] as const;
+export const ROLES = ["bendahara", "ketua", "pengawas", "developer", "anggota"] as const;
 export type Role = (typeof ROLES)[number];

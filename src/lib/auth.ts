@@ -53,6 +53,12 @@ export async function getSession(): Promise<SessionUser | null> {
   return { id: user.id, username: user.username, name: user.name, role: user.role };
 }
 
+/** Sesi pengurus saja. Akun anggota dianggap belum berhak membuka halaman pengurus (null). */
+export async function getStaffSession(): Promise<SessionUser | null> {
+  const session = await getSession();
+  return session && session.role !== "anggota" ? session : null;
+}
+
 /** Dipakai setiap Server Action / endpoint yang mengubah data kas. Melempar ForbiddenError (401/403). */
 export async function requireBendahara(): Promise<SessionUser> {
   const session = await getSession();

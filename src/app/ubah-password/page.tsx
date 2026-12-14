@@ -13,7 +13,7 @@ import ThemeToggle from "../../components/ThemeToggle";
 import { ROLE_LABEL, canChangeUsername } from "../../lib/account";
 import { getSession } from "../../lib/auth";
 import { APP_VERSION } from "../../lib/constants";
-import { canImport, canMutate, canPostAnnouncement } from "../../lib/permissions";
+import { canImport, canMutate, canPostAnnouncement, isStaff } from "../../lib/permissions";
 import { PUBLIC_TOKEN_KEY, getSetting, loadAnnouncement } from "../../lib/queries";
 import { logoutAction } from "../actions";
 import PasswordForm from "./password-form";
@@ -58,6 +58,7 @@ export default async function AkunPage() {
           <PasswordForm />
         </AccountCard>
 
+        {isStaff(session.role) ? (
         <section className="card flex flex-col p-2 text-sm">
           <Link href="/tunggakan" className="rounded-lg px-3 py-3 font-medium">
             Daftar tunggakan dan pengingat
@@ -74,6 +75,7 @@ export default async function AkunPage() {
             </Link>
           ) : null}
         </section>
+        ) : null}
 
         <section className="card flex items-center justify-between gap-3 p-4 text-sm">
           <span>Tema tampilan</span>

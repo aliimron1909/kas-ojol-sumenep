@@ -22,6 +22,9 @@ import { SESSION_TTL_SECONDS, isSessionRevoked, issuedAtFromExp, sessionRevokeKe
 import { buildBackupWorkbook } from "../src/lib/backup-xlsx";
 import { buildReceiptPdf, receiptPdfLines } from "../src/lib/receipt-pdf";
 import { buildGroupReminder, reminderDayKey } from "../src/lib/reminder";
+import { accountRequestLink, credentialMessage, generatePassword, suggestUsername } from "../src/lib/member-account";
+import { myPaymentRows } from "../src/lib/member-view";
+import { isStaff, canManageMemberAccounts } from "../src/lib/permissions";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -847,6 +850,72 @@ async function main() {
     assert.ok(text.includes(formatRupiah(15000)));
     assert.ok(buildGroupReminder([], 2026, "14 Desember 2026").includes("sudah lunas"));
     assert.equal(reminderDayKey("2026-12-14"), "kas_diingatkan_2026-12-14");
+  });
+
+  await check("akun anggota: peran, izin, dan pembuatan akun", () => {
+    assert.equal(isStaff("anggota"), false);
+    assert.equal(isStaff("ketua"), true);
+    assert.equal(isStaff(null), false);
+    assert.equal(canMutate("anggota"), false);
+    assert.equal(canReviewChangeRequests("anggota"), false);
+    assert.equal(canPostAnnouncement("anggota"), false);
+    assert.equal(canManageMemberAccounts("bendahara"), true);
+    assert.equal(canManageMemberAccounts("developer"), true);
+    assert.equal(canManageMemberAccounts("ketua"), false);
+    assert.equal(canManageMemberAccounts("anggota"), false);
+    assert.equal(suggestUsername("Budi Santoso", 12), "budisantoso12");
+    assert.equal(suggestUsername("A", 7), "anggota7");
+    const pw = generatePassword(() => 0.5);
+    assert.equal(pw.length, 8);
+    assert.ok(generatePassword().length === 8);
+    const ok = validateNewAccount({ name: "Budi", username: suggestUsername("Budi", 3), password: pw, role: "anggota" });
+    assert.equal(ok.ok, true);
+    assert.ok(credentialMessage("Budi", "budi3", "abc23456").includes("Username: budi3"));
+    assert.ok(accountRequestLink().startsWith("https://wa.me/6285230304386?text="));
+  });
+
+  await check("data saya: iuran dikelompokkan per transaksi, terbaru di atas", () => {
+    const rows = myPaymentRows(
+      [
+        { trxCode: "TRX-20260101-AAAAA", paidAt: new Date("2026-01-05T03:00:00Z"), amount: 5000, month: 1 },
+        { trxCode: "TRX-20260301-BBBBB", paidAt: new Date("2026-03-05T03:00:00Z"), amount: 5000, month: 2 },
+        { trxCode: "TRX-20260301-BBBBB", paidAt: new Date("2026-03-05T03:00:00Z"), amount: 5000, month: 3 },
+      ],
+      2026,
+    );
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].trxCode, "TRX-20260301-BBBBB");
+    assert.equal(rows[0].total, 10000);
+    assert.equal(rows[0].monthsLabel, "Februari, Maret 2026");
+  });
+
+  await check("halaman dan API pengurus tidak bisa dibuka akun anggota", () => {
+    const staffFiles = [
+      "src/app/anggota/page.tsx",
+      "src/app/anggota/baru/page.tsx",
+      "src/app/anggota/[id]/iuran/page.tsx",
+      "src/app/anggota/[id]/bukti/page.tsx",
+      "src/app/anggota/[id]/ubah/page.tsx",
+      "src/app/anggota/[id]/akun/page.tsx",
+      "src/app/riwayat/page.tsx",
+      "src/app/audit/page.tsx",
+      "src/app/laporan/page.tsx",
+      "src/app/tunggakan/page.tsx",
+      "src/app/usulan/page.tsx",
+      "src/app/kas-masuk/baru/page.tsx",
+      "src/app/kas-keluar/baru/page.tsx",
+      "src/app/kas-keluar/[id]/ubah/page.tsx",
+      "src/app/akun-kelola/page.tsx",
+      "src/app/api/ekspor/shared.ts",
+    ];
+    for (const f of staffFiles) {
+      const src = readFileSync(f, "utf8");
+      assert.ok(src.includes("getStaffSession()"), `${f} harus memakai getStaffSession`);
+      assert.ok(!/\bgetSession\(\)/.test(src), `${f} tidak boleh memakai getSession`);
+    }
+    assert.ok(readFileSync("src/app/page.tsx", "utf8").includes('redirect("/saya")'));
+    const kuitansi = readFileSync("src/app/api/kuitansi/[id]/route.ts", "utf8");
+    assert.ok(kuitansi.includes("loadLinkedMemberId"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
