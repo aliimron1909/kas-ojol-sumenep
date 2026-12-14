@@ -15,6 +15,7 @@ const NAV = [
   { key: "akun", href: "/ubah-password", label: "Akun", title: "Akun" },
 ] as const;
 const MEMBER_NAV = [
+  { key: "dashboard", href: "/", label: "Dashboard", title: "Dashboard" },
   { key: "saya", href: "/saya", label: "Data saya", title: "Data saya" },
   { key: "akun", href: "/ubah-password", label: "Akun", title: "Akun" },
 ] as const;
@@ -155,7 +156,7 @@ export default function AppShell({
         aria-label="Menu utama"
       >
         <div
-          className={`glass-strong pointer-events-auto mx-auto grid max-w-lg gap-1 rounded-full p-1.5 ${nav.length === 2 ? "grid-cols-2" : "grid-cols-5"}`}
+          className={`glass-strong pointer-events-auto mx-auto grid max-w-lg gap-1 rounded-full p-1.5 ${nav.length === 3 ? "grid-cols-3" : "grid-cols-5"}`}
         >
           {nav.map((item) => (
             <Link

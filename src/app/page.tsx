@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import AppShell from "../components/AppShell";
 import InstallPrompt from "../components/InstallPrompt";
@@ -65,8 +64,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
       </PublicPage>
     );
   }
-
-  if (session.role === "anggota") redirect("/saya");
 
   const now = jakartaYearMonth(new Date());
   const [members, payments, expenses, totals] = await Promise.all([
