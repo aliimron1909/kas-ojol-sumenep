@@ -10,6 +10,7 @@ export type MemberListRow = {
   owedText: string;
   bg: string | null;
   stripe: string | null;
+  payHref: string | null;
 };
 
 /** Daftar anggota dengan kolom pencarian (nama atau nomor urut). */
@@ -42,8 +43,13 @@ export default function MemberList({ rows }: { rows: MemberListRow[] }) {
               {m.nomorUrut}. {m.nama}
             </span>
             {m.months > 0 ? (
-              <span className="shrink-0 text-xs font-semibold">
+              <span className="flex shrink-0 items-center gap-2 text-xs font-semibold">
                 {m.months} bln · {m.owedText}
+                {m.payHref ? (
+                  <a href={m.payHref} target="_blank" rel="noopener noreferrer" className="btn-small">
+                    Bayar
+                  </a>
+                ) : null}
               </span>
             ) : (
               <span className="shrink-0 text-xs opacity-60">Lunas</span>
