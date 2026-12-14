@@ -18,6 +18,10 @@ import { axisLabel, clampChartYear, niceScale } from "../src/lib/chart";
 import { arrearsHue, arrearsTone } from "../src/lib/arrears-color";
 import { ANNOUNCEMENT_MAX, parseAnnouncement, serializeAnnouncement, validateAnnouncement } from "../src/lib/announcement";
 import { BENDAHARA_WHATSAPP, generalPaymentMessage, memberPaymentMessage, paymentLink } from "../src/lib/payment";
+import { SESSION_TTL_SECONDS, isSessionRevoked, issuedAtFromExp, sessionRevokeKey } from "../src/lib/session-revoke";
+import { buildBackupWorkbook } from "../src/lib/backup-xlsx";
+import { buildReceiptPdf, receiptPdfLines } from "../src/lib/receipt-pdf";
+import { buildGroupReminder, reminderDayKey } from "../src/lib/reminder";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -797,6 +801,53 @@ async function main() {
     assert.ok(pm.includes("Budi") && pm.includes("no. 12") && pm.includes("3 bulan") && pm.includes("Rp 15.000"));
     assert.ok(paymentLink(pm).includes(encodeURIComponent("Budi")));
   }
+
+  // Keluar dari semua perangkat
+  {
+    const issued = 1_000_000_000_000;
+    const expAt = issued + SESSION_TTL_SECONDS * 1000;
+    assert.equal(issuedAtFromExp(expAt), issued);
+    assert.equal(isSessionRevoked(expAt, null), false);
+    assert.equal(isSessionRevoked(expAt, "bukan-angka"), false);
+    assert.equal(isSessionRevoked(expAt, String(issued - 1)), false);
+    assert.equal(isSessionRevoked(expAt, String(issued)), false);
+    assert.equal(isSessionRevoked(expAt, String(issued + 1)), true);
+    assert.equal(sessionRevokeKey(7), "sessions_valid_from:7");
+  }
+
+  await check("cadangan Excel memuat semua sheet dan angka benar", async () => {
+    const buf = await buildBackupWorkbook({
+      members: [{ nomorUrut: 1, nama: "Budi", whatsappNumber: "6281234567890", platform: "lainnya", isActive: true }],
+      payments: [{ nomorUrut: 1, nama: "Budi", year: 2026, month: 3, amount: 5000, trxCode: "TRX-20261214-ABCDE", notes: null, paidAt: new Date("2026-12-14T03:00:00Z") }],
+      expenses: [{ expenseDate: "2026-12-10", category: "Santunan", description: "Anggota sakit", amount: 2000, trxCode: "KLR-20261210-ZZZZZ" }],
+      generatedAt: new Date("2026-12-14T03:00:00Z"),
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    assert.deepEqual(wb.worksheets.map((w) => w.name), ["Ringkasan", "Anggota", "Iuran", "Kas keluar"]);
+    assert.equal(wb.getWorksheet("Ringkasan")!.getCell("B8").value, 3000);
+    assert.equal(wb.getWorksheet("Iuran")!.getRow(2).getCell(6).value, "Maret");
+    assert.equal(wb.getWorksheet("Iuran")!.getRow(2).getCell(7).value, 5000);
+    assert.equal(wb.getWorksheet("Kas keluar")!.getRow(2).getCell(3).value, "Santunan");
+  });
+
+  await check("kuitansi PDF berisi data dan berformat PDF", async () => {
+    const input = { trxCode: "TRX-20261214-ABCDE", paidAt: new Date("2026-12-14T03:00:00Z"), nama: "Budi", platform: "gojek" as const, year: 2026, months: [11, 12], total: 10000, arrears: 0 };
+    const lines = receiptPdfLines(input);
+    assert.equal(lines.find((l) => l[0] === "Bulan dibayar")![1], "November, Desember 2026");
+    assert.equal(lines.find((l) => l[0] === "Sisa tunggakan")![1], "Lunas");
+    const pdf = await buildReceiptPdf(input);
+    assert.equal(Buffer.from(pdf.slice(0, 5)).toString("latin1"), "%PDF-");
+  });
+
+  await check("pengingat grup memuat daftar, total, dan kondisi lunas", () => {
+    const text = buildGroupReminder([{ nomorUrut: 3, nama: "Siti", months: 2, owed: 10000 }, { nomorUrut: 5, nama: "Andi", months: 1, owed: 5000 }], 2026, "14 Desember 2026");
+    assert.ok(text.includes("3. Siti - 2 bulan"));
+    assert.ok(text.includes("2 anggota"));
+    assert.ok(text.includes(formatRupiah(15000)));
+    assert.ok(buildGroupReminder([], 2026, "14 Desember 2026").includes("sudah lunas"));
+    assert.equal(reminderDayKey("2026-12-14"), "kas_diingatkan_2026-12-14");
+  });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };

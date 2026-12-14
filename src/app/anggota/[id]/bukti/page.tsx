@@ -5,6 +5,7 @@ import { getSession } from "../../../../lib/auth";
 import { countArrears, jakartaYearMonth } from "../../../../lib/kas";
 import { loadMember, loadMemberPayments, loadPaymentsByTrx } from "../../../../lib/queries";
 import { TRX_PATTERN, buildReceiptText, waLink } from "../../../../lib/receipt";
+import ReceiptPdfButtons from "../../../../components/ReceiptPdfButtons";
 import ReceiptActions from "./receipt-actions";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ export default async function ReceiptPage({
         <h1 className="text-xl font-bold">Bukti setoran</h1>
         <pre className="card whitespace-pre-wrap break-words p-5 font-mono text-sm leading-relaxed">{text}</pre>
         <ReceiptActions text={text} waUrl={waUrl} />
+        <ReceiptPdfButtons memberId={memberId} trx={trx} />
         <Link href="/anggota" className="text-center text-sm underline">
           Kembali ke daftar anggota
         </Link>

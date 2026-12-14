@@ -4,8 +4,10 @@ import AppShell from "../../components/AppShell";
 import { getSession } from "../../lib/auth";
 import { formatRupiah } from "../../lib/format";
 import { buildMatrix, jakartaYearMonth } from "../../lib/kas";
+import { formatDateId } from "../../lib/receipt";
 import { loadMembers, loadPayments } from "../../lib/queries";
-import { reminderLink, reminderMessage } from "../../lib/reminder";
+import ReminderTools from "../../components/ReminderTools";
+import { buildGroupReminder, reminderDayKey, reminderLink, reminderMessage } from "../../lib/reminder";
 import { buildArrearsList, totalOwed } from "../../lib/transparency";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,14 @@ export default async function TunggakanPage() {
   const arrears = buildArrearsList(buildMatrix(members, payments, now.year, now));
   const waByUrut = new Map(members.map((m) => [m.nomorUrut, m.whatsappNumber]));
   const total = totalOwed(arrears);
+  const dayIso = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  const groupText = buildGroupReminder(arrears, now.year, formatDateId(new Date()));
+  const items = arrears.map((r) => ({
+    nomorUrut: r.nomorUrut,
+    nama: r.nama,
+    label: `${r.months} bulan - ${formatRupiah(r.owed)}`,
+    link: reminderLink(waByUrut.get(r.nomorUrut), reminderMessage(r.nama, r.months, r.owed)),
+  }));
 
   return (
     <AppShell session={session} active="anggota">
@@ -34,6 +44,7 @@ export default async function TunggakanPage() {
           <p className="mt-1 text-2xl font-bold">{formatRupiah(total)}</p>
           <p className="mt-1 text-xs opacity-60">{arrears.length} anggota aktif menunggak.</p>
         </div>
+        {arrears.length > 0 ? <ReminderTools groupText={groupText} items={items} dayKey={reminderDayKey(dayIso)} /> : null}
         {arrears.length === 0 ? (
           <p className="card p-4 text-sm">Semua anggota aktif sudah lunas. Alhamdulillah.</p>
         ) : (
