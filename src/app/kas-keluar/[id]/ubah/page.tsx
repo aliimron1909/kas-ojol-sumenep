@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../../components/AppShell";
-import { getSession } from "../../../../lib/auth";
+import { getStaffSession } from "../../../../lib/auth";
 import { wibDateString } from "../../../../lib/ledger";
 import { canMutate } from "../../../../lib/permissions";
 import { loadExpense } from "../../../../lib/queries";
@@ -9,7 +9,7 @@ import ExpenseForm from "../../expense-form";
 export const dynamic = "force-dynamic";
 
 export default async function EditExpensePage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
   if (!canMutate(session.role)) redirect("/riwayat");
 

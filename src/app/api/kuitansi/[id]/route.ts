@@ -1,17 +1,20 @@
 import { getSession } from "../../../../lib/auth";
 import { countArrears, jakartaYearMonth } from "../../../../lib/kas";
-import { loadMember, loadMemberPayments, loadPaymentsByTrx } from "../../../../lib/queries";
+import { loadLinkedMemberId, loadMember, loadMemberPayments, loadPaymentsByTrx } from "../../../../lib/queries";
 import { TRX_PATTERN } from "../../../../lib/receipt";
 import { buildReceiptPdf } from "../../../../lib/receipt-pdf";
 
 export const dynamic = "force-dynamic";
 
-/** Kuitansi PDF satu transaksi. Semua pengurus yang sudah masuk boleh mengunduh. */
+/** Kuitansi PDF satu transaksi. Pengurus boleh mengunduh semua; anggota hanya miliknya sendiri. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   const session = await getSession();
   if (!session) return Response.json({ error: "Silakan masuk terlebih dahulu" }, { status: 401 });
 
   const memberId = Number((await params).id);
+  if (session.role === "anggota" && (await loadLinkedMemberId(session.id)) !== memberId) {
+    return Response.json({ error: "Akses ditolak" }, { status: 403 });
+  }
   const trx = new URL(req.url).searchParams.get("trx") ?? "";
   if (!Number.isInteger(memberId) || memberId <= 0 || !TRX_PATTERN.test(trx)) {
     return Response.json({ error: "Transaksi tidak valid" }, { status: 400 });

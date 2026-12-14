@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
 import ReportShare from "../../components/ReportShare";
-import { getSession } from "../../lib/auth";
+import { getStaffSession } from "../../lib/auth";
 import { buildMatrix, jakartaYearMonth, type MemberRow } from "../../lib/kas";
 import { buildLedger } from "../../lib/ledger";
 import { buildMonthlyReport, parseMonthParam } from "../../lib/monthly-report";
@@ -11,7 +11,7 @@ import { loadLedgerSources, loadMembers, loadPayments } from "../../lib/queries"
 export const dynamic = "force-dynamic";
 
 export default async function LaporanPage({ searchParams }: { searchParams: Promise<{ bulan?: string }> }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
 
   const now = jakartaYearMonth(new Date());

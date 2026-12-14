@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../components/AppShell";
-import { getSession } from "../../../lib/auth";
+import { getStaffSession } from "../../../lib/auth";
 import { DEFAULT_MONTHLY_AMOUNT } from "../../../lib/constants";
 import { PLATFORM_LABEL, jakartaYearMonth } from "../../../lib/kas";
 import { wibDateString } from "../../../lib/ledger";
@@ -17,7 +17,7 @@ export default async function NewIncomePage({
 }: {
   searchParams: Promise<{ anggota?: string; tahun?: string }>;
 }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
   if (!canMutate(session.role)) redirect("/riwayat");
 

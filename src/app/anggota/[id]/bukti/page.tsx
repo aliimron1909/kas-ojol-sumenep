@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../../components/AppShell";
-import { getSession } from "../../../../lib/auth";
+import { getStaffSession } from "../../../../lib/auth";
 import { countArrears, jakartaYearMonth } from "../../../../lib/kas";
 import { loadMember, loadMemberPayments, loadPaymentsByTrx } from "../../../../lib/queries";
 import { TRX_PATTERN, buildReceiptText, waLink } from "../../../../lib/receipt";
@@ -17,7 +17,7 @@ export default async function ReceiptPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ trx?: string }>;
 }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
 
   const { id } = await params;

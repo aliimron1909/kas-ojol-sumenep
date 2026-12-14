@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import AppShell from "../../../components/AppShell";
-import { getSession } from "../../../lib/auth";
+import { getStaffSession } from "../../../lib/auth";
 import { wibDateString } from "../../../lib/ledger";
 import { canMutate } from "../../../lib/permissions";
 import ExpenseForm from "../expense-form";
@@ -8,7 +8,7 @@ import ExpenseForm from "../expense-form";
 export const dynamic = "force-dynamic";
 
 export default async function NewExpensePage() {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
   if (!canMutate(session.role)) redirect("/riwayat");
 

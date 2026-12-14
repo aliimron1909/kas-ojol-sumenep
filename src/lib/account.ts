@@ -6,6 +6,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   ketua: "Ketua",
   pengawas: "Pengawas",
   developer: "Developer",
+  anggota: "Anggota",
 };
 
 export function parseRole(value: unknown): Role | null {

@@ -16,6 +16,16 @@ export function canMutate(role: Role | null | undefined): boolean {
   return role === "bendahara" || role === "developer";
 }
 
+/** Akun anggota hanya melihat data dirinya sendiri; semua peran lain adalah pengurus. */
+export function isStaff(role: Role | null | undefined): boolean {
+  return !!role && role !== "anggota";
+}
+
+/** Membuat dan mengelola akun anggota: bendahara dan developer. */
+export function canManageMemberAccounts(role: Role | null | undefined): boolean {
+  return canMutate(role);
+}
+
 /** Impor Excel hanya untuk akun developer. */
 export function canImport(role: Role | null | undefined): boolean {
   return role === "developer";

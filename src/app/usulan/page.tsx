@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
-import { getSession } from "../../lib/auth";
+import { getStaffSession } from "../../lib/auth";
 import { formatDateTimeWib } from "../../lib/ledger";
 import { canReviewChangeRequests } from "../../lib/permissions";
 import { loadChangeRequests, type ChangeRequestRow } from "../../lib/queries";
@@ -53,7 +53,7 @@ function Item({ r, canDecide }: { r: ChangeRequestRow; canDecide: boolean }) {
 }
 
 export default async function UsulanPage() {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
 
   let rows: ChangeRequestRow[] = [];

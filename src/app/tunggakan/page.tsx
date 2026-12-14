@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
-import { getSession } from "../../lib/auth";
+import { getStaffSession } from "../../lib/auth";
 import { formatRupiah } from "../../lib/format";
 import { buildMatrix, jakartaYearMonth } from "../../lib/kas";
 import { formatDateId } from "../../lib/receipt";
@@ -13,7 +13,7 @@ import { buildArrearsList, totalOwed } from "../../lib/transparency";
 export const dynamic = "force-dynamic";
 
 export default async function TunggakanPage() {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
 
   const now = jakartaYearMonth(new Date());

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
 import ExportActions from "../../components/ExportActions";
-import { getSession } from "../../lib/auth";
+import { getStaffSession } from "../../lib/auth";
 import { formatRupiah } from "../../lib/format";
 import { MONTH_NAMES, jakartaYearMonth } from "../../lib/kas";
 import {
@@ -29,7 +29,7 @@ function numberOrUndefined(value: string | undefined, min: number, max: number):
 }
 
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
 
   const sp = await searchParams;

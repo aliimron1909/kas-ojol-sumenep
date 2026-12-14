@@ -6,7 +6,7 @@ import NativeInsets from "./NativeInsets";
 import UpdateBanner from "./UpdateBanner";
 import UserAvatar from "./UserAvatar";
 
-const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas", developer: "Developer" } as const;
+const ROLE_LABEL = { bendahara: "Bendahara", ketua: "Ketua", pengawas: "Pengawas", developer: "Developer", anggota: "Anggota" } as const;
 const NAV = [
   { key: "dashboard", href: "/", label: "Dashboard", title: "Dashboard" },
   { key: "anggota", href: "/anggota", label: "Anggota", title: "Anggota" },
@@ -14,8 +14,12 @@ const NAV = [
   { key: "audit", href: "/audit", label: "Audit", title: "Audit" },
   { key: "akun", href: "/ubah-password", label: "Akun", title: "Akun" },
 ] as const;
+const MEMBER_NAV = [
+  { key: "saya", href: "/saya", label: "Data saya", title: "Data saya" },
+  { key: "akun", href: "/ubah-password", label: "Akun", title: "Akun" },
+] as const;
 
-export type NavKey = (typeof NAV)[number]["key"];
+export type NavKey = (typeof NAV)[number]["key"] | "saya";
 
 const ICONS: Record<NavKey, React.ReactNode> = {
   dashboard: (
@@ -24,6 +28,12 @@ const ICONS: Record<NavKey, React.ReactNode> = {
       <rect x="14" y="3" width="7" height="5" rx="1" />
       <rect x="14" y="12" width="7" height="9" rx="1" />
       <rect x="3" y="16" width="7" height="5" rx="1" />
+    </>
+  ),
+  saya: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M8 10h8M8 14h5" />
     </>
   ),
   anggota: (
@@ -95,7 +105,8 @@ export default function AppShell({
   active: NavKey;
   children: React.ReactNode;
 }) {
-  const title = NAV.find((n) => n.key === active)?.title ?? "Kas Ojol";
+  const nav = session.role === "anggota" ? MEMBER_NAV : NAV;
+  const title = [...NAV, ...MEMBER_NAV].find((n) => n.key === active)?.title ?? "Kas Ojol";
   return (
     <div className="min-h-screen" style={{ paddingTop: "var(--sat)", paddingBottom: "calc(7rem + var(--sab))" }}>
       <div className="status-scrim" aria-hidden="true" />
@@ -143,8 +154,10 @@ export default function AppShell({
         style={{ paddingBottom: "calc(0.75rem + var(--sab))" }}
         aria-label="Menu utama"
       >
-        <div className="glass-strong pointer-events-auto mx-auto grid max-w-lg grid-cols-5 gap-1 rounded-full p-1.5">
-          {NAV.map((item) => (
+        <div
+          className={`glass-strong pointer-events-auto mx-auto grid max-w-lg gap-1 rounded-full p-1.5 ${nav.length === 2 ? "grid-cols-2" : "grid-cols-5"}`}
+        >
+          {nav.map((item) => (
             <Link
               key={item.key}
               href={item.href}

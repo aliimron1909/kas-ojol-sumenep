@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import AppShell from "../components/AppShell";
 import InstallPrompt from "../components/InstallPrompt";
@@ -12,6 +13,7 @@ import { getSession } from "../lib/auth";
 import { fetchLatestApk } from "../lib/github";
 import { formatRupiah } from "../lib/format";
 import { MONTH_NAMES, computeDashboard, computeTrend, jakartaYearMonth } from "../lib/kas";
+import { accountRequestLink } from "../lib/member-account";
 import { canMutate } from "../lib/permissions";
 import { loadAnnouncement, loadExpenses, loadMembers, loadPayments, loadTotals, loadYears } from "../lib/queries";
 
@@ -54,9 +56,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         <p className="pb-4 text-center text-xs opacity-50">
           Pengurus (bendahara, ketua, pengawas) masuk lewat tombol Masuk untuk mengelola kas.
         </p>
+        <p className="pb-4 text-center text-sm">
+          Anggota ingin melihat iuran sendiri?{" "}
+          <a href={accountRequestLink()} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+            Minta akun lewat WhatsApp
+          </a>
+        </p>
       </PublicPage>
     );
   }
+
+  if (session.role === "anggota") redirect("/saya");
 
   const now = jakartaYearMonth(new Date());
   const [members, payments, expenses, totals] = await Promise.all([

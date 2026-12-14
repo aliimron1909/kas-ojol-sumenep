@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
 import { ROLE_LABEL, canChangeUsername } from "../../lib/account";
-import { getSession } from "../../lib/auth";
+import { getStaffSession } from "../../lib/auth";
 import { ROLES } from "../../lib/constants";
 import { getDb, schema } from "../../db/client";
 import { canImport } from "../../lib/permissions";
@@ -12,7 +12,7 @@ import { CreateAccountForm, RenameUsernameForm, ResetPasswordForm } from "./form
 export const dynamic = "force-dynamic";
 
 export default async function KelolaAkunPage() {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
   if (!canImport(session.role)) redirect("/ubah-password");
 

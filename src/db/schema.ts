@@ -111,3 +111,15 @@ export const userAvatars = pgTable("user_avatars", {
   data: text("data").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Hubungan akun anggota ke data anggota (satu akun untuk satu anggota). Tabel terpisah agar tabel users tidak berubah. */
+export const memberAccounts = pgTable("member_accounts", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  memberId: integer("member_id")
+    .notNull()
+    .unique()
+    .references(() => members.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

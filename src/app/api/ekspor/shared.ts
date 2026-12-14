@@ -1,4 +1,4 @@
-import { getSession } from "../../../lib/auth";
+import { getStaffSession } from "../../../lib/auth";
 import { buildLedger, filterLedger, parseLedgerType, type LedgerRow } from "../../../lib/ledger";
 import { MONTH_NAMES } from "../../../lib/kas";
 import { loadLedgerSources } from "../../../lib/queries";
@@ -9,7 +9,7 @@ export type ExportData =
 
 /** Ambil data laporan sesuai penyaring (tahun, bulan, jenis). Semua peran boleh mengekspor. */
 export async function loadExport(req: Request): Promise<ExportData> {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) return { ok: false, response: Response.json({ error: "Silakan masuk terlebih dahulu" }, { status: 401 }) };
 
   const url = new URL(req.url);

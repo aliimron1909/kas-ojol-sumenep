@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "../../components/AppShell";
-import { getSession } from "../../lib/auth";
+import { getStaffSession } from "../../lib/auth";
 import { PLATFORMS } from "../../lib/constants";
 import { formatRupiah } from "../../lib/format";
 import {
@@ -42,7 +42,7 @@ function StatusBadge({ row }: { row: MatrixRow }) {
 }
 
 export default async function AnggotaPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const session = await getSession();
+  const session = await getStaffSession();
   if (!session) redirect("/login");
 
   const sp = await searchParams;
