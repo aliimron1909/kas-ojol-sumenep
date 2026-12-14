@@ -3,10 +3,12 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { Role } from "./constants";
 import { ForbiddenError, assertCanMutate, canImport, canPostAnnouncement, canReviewChangeRequests } from "./permissions";
+import { getSetting } from "./queries";
+import { SESSION_TTL_SECONDS, isSessionRevoked, sessionRevokeKey } from "./session-revoke";
 import { getAuthSecret, signToken, verifyToken } from "./session-token";
 
 export const SESSION_COOKIE = "kas_session";
-const SESSION_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_SECONDS = SESSION_TTL_SECONDS;
 
 export type SessionUser = { id: number; username: string; name: string; role: Role };
 
@@ -47,6 +49,7 @@ export async function getSession(): Promise<SessionUser | null> {
     .limit(1);
   const user = rows[0];
   if (!user || !user.isActive) return null;
+  if (isSessionRevoked(payload.exp, await getSetting(sessionRevokeKey(user.id)))) return null;
   return { id: user.id, username: user.username, name: user.name, role: user.role };
 }
 

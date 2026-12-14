@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell, { initials } from "../../components/AppShell";
 import AnnouncementForm from "../../components/AnnouncementForm";
+import LogoutAllCard from "../../components/LogoutAllCard";
 import LockToggle from "../../components/LockToggle";
 import AccountCard from "../../components/AccountCard";
 import PublicLinkCard from "../../components/PublicLinkCard";
@@ -81,6 +82,7 @@ export default async function AkunPage() {
         {canPostAnnouncement(session.role) ? <AnnouncementForm current={announcement?.text ?? ""} /> : null}
 
         <LockToggle />
+        <LogoutAllCard />
         {canMutate(session.role) ? <PublicLinkCard url={publicUrl} /> : null}
 
         <VersionCard version={APP_VERSION} />

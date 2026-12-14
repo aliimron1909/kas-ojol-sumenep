@@ -18,6 +18,7 @@ import { axisLabel, clampChartYear, niceScale } from "../src/lib/chart";
 import { arrearsHue, arrearsTone } from "../src/lib/arrears-color";
 import { ANNOUNCEMENT_MAX, parseAnnouncement, serializeAnnouncement, validateAnnouncement } from "../src/lib/announcement";
 import { BENDAHARA_WHATSAPP, generalPaymentMessage, memberPaymentMessage, paymentLink } from "../src/lib/payment";
+import { SESSION_TTL_SECONDS, isSessionRevoked, issuedAtFromExp, sessionRevokeKey } from "../src/lib/session-revoke";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -796,6 +797,19 @@ async function main() {
     const pm = memberPaymentMessage(12, "Budi", 3, 15000);
     assert.ok(pm.includes("Budi") && pm.includes("no. 12") && pm.includes("3 bulan") && pm.includes("Rp 15.000"));
     assert.ok(paymentLink(pm).includes(encodeURIComponent("Budi")));
+  }
+
+  // Keluar dari semua perangkat
+  {
+    const issued = 1_000_000_000_000;
+    const expAt = issued + SESSION_TTL_SECONDS * 1000;
+    assert.equal(issuedAtFromExp(expAt), issued);
+    assert.equal(isSessionRevoked(expAt, null), false);
+    assert.equal(isSessionRevoked(expAt, "bukan-angka"), false);
+    assert.equal(isSessionRevoked(expAt, String(issued - 1)), false);
+    assert.equal(isSessionRevoked(expAt, String(issued)), false);
+    assert.equal(isSessionRevoked(expAt, String(issued + 1)), true);
+    assert.equal(sessionRevokeKey(7), "sessions_valid_from:7");
   }
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
