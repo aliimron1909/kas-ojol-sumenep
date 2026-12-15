@@ -43,3 +43,16 @@ export function credentialMessage(nama: string, username: string, password: stri
     "Setelah masuk, mohon segera ganti kata sandi di menu Akun. Jangan bagikan kata sandi ke orang lain.",
   ].join("\n");
 }
+
+export const BULK_BATCH_SIZE = 25;
+
+/** Username unik: bila sudah dipakai, tambahkan angka di belakang (tetap maksimal 30 karakter). */
+export function uniqueUsername(base: string, taken: Set<string>): string {
+  if (!taken.has(base)) return base;
+  for (let i = 2; i < 1000; i += 1) {
+    const suffix = String(i);
+    const candidate = `${base.slice(0, 30 - suffix.length)}${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return `${base.slice(0, 24)}${Date.now() % 1000000}`;
+}

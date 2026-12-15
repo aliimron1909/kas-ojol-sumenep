@@ -27,6 +27,10 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
     ledger: buildLedger(sources.payments, sources.expenses),
     matrix: buildMatrix(members, payments, picked.year, picked),
   });
+  const prev = picked.month === 1 ? { year: picked.year - 1, month: 12 } : { year: picked.year, month: picked.month - 1 };
+  const next = picked.month === 12 ? { year: picked.year + 1, month: 1 } : { year: picked.year, month: picked.month + 1 };
+  const hasNext = next.year < now.year || (next.year === now.year && next.month <= now.month);
+  const key = (v: { year: number; month: number }) => `${v.year}-${String(v.month).padStart(2, "0")}`;
   const value = `${picked.year}-${String(picked.month).padStart(2, "0")}`;
 
   return (
@@ -45,6 +49,17 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
             Tampilkan
           </button>
         </form>
+
+        <div className="flex gap-2">
+          <Link href={`/laporan?bulan=${key(prev)}`} className="btn-ghost flex-1 text-center">
+            Bulan sebelumnya
+          </Link>
+          {hasNext ? (
+            <Link href={`/laporan?bulan=${key(next)}`} className="btn-ghost flex-1 text-center">
+              Bulan berikutnya
+            </Link>
+          ) : null}
+        </div>
 
         <p className="text-sm opacity-70">
           Siap dikirim ke grup WhatsApp: berisi saldo, kas keluar, dan daftar anggota yang belum membayar iuran.

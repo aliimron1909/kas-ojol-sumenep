@@ -350,3 +350,75 @@ export async function loadMemberChangeRequests(memberId: number, limit = 3): Pro
     return [];
   }
 }
+
+/** Id anggota yang sudah punya akun; null bila tabel akun anggota belum dibuat. */
+export async function loadMembersWithAccount(): Promise<Set<number> | null> {
+  try {
+    const rows = await getDb().select({ memberId: schema.memberAccounts.memberId }).from(schema.memberAccounts);
+    return new Set(rows.map((r) => r.memberId));
+  } catch {
+    return null;
+  }
+}
+
+export type ProofRow = {
+  id: number;
+  memberId: number;
+  memberNama: string;
+  nomorUrut: number;
+  year: number;
+  months: string;
+  note: string | null;
+  status: "pending" | "approved" | "rejected";
+  createdAt: Date;
+  reviewNote: string | null;
+};
+
+const proofColumns = {
+  id: schema.paymentProofs.id,
+  memberId: schema.paymentProofs.memberId,
+  memberNama: schema.members.nama,
+  nomorUrut: schema.members.nomorUrut,
+  year: schema.paymentProofs.year,
+  months: schema.paymentProofs.months,
+  note: schema.paymentProofs.note,
+  status: schema.paymentProofs.status,
+  createdAt: schema.paymentProofs.createdAt,
+  reviewNote: schema.paymentProofs.reviewNote,
+};
+
+/** Bukti transfer untuk bendahara (terbaru dulu). Melempar galat bila tabel belum dibuat. */
+export async function loadProofs(limit = 60): Promise<ProofRow[]> {
+  return getDb()
+    .select(proofColumns)
+    .from(schema.paymentProofs)
+    .innerJoin(schema.members, eq(schema.paymentProofs.memberId, schema.members.id))
+    .orderBy(desc(schema.paymentProofs.createdAt))
+    .limit(limit);
+}
+
+export async function loadPendingProofCount(): Promise<number> {
+  try {
+    const [row] = await getDb()
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.paymentProofs)
+      .where(eq(schema.paymentProofs.status, "pending"));
+    return row?.n ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function loadMemberProofs(memberId: number, limit = 5): Promise<ProofRow[]> {
+  try {
+    return await getDb()
+      .select(proofColumns)
+      .from(schema.paymentProofs)
+      .innerJoin(schema.members, eq(schema.paymentProofs.memberId, schema.members.id))
+      .where(eq(schema.paymentProofs.memberId, memberId))
+      .orderBy(desc(schema.paymentProofs.createdAt))
+      .limit(limit);
+  } catch {
+    return [];
+  }
+}

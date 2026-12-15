@@ -123,3 +123,24 @@ export const memberAccounts = pgTable("member_accounts", {
     .references(() => members.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Bukti transfer iuran dari anggota; dicatat sebagai kas masuk setelah bendahara menyetujui. Foto JPEG kecil (base64). */
+export const paymentProofs = pgTable(
+  "payment_proofs",
+  {
+    id: serial("id").primaryKey(),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id),
+    year: integer("year").notNull(),
+    months: text("months").notNull(),
+    image: text("image").notNull(),
+    note: text("note"),
+    status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    reviewedByUserId: integer("reviewed_by_user_id").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+  },
+  (t) => [index("payment_proofs_status_idx").on(t.status)],
+);

@@ -7,7 +7,11 @@ import { formatRupiah } from "../../lib/format";
 import { MONTH_NAMES, MONTH_SHORT, PLATFORM_LABEL, countArrears, jakartaYearMonth } from "../../lib/kas";
 import { DEFAULT_MONTHLY_AMOUNT } from "../../lib/constants";
 import { memberPaymentLink, myPaymentRows } from "../../lib/member-view";
-import { loadAnnouncement, loadLinkedMemberId, loadMember, loadMemberChangeRequests, loadMemberPayments } from "../../lib/queries";
+import { loadAnnouncement, loadLinkedMemberId, loadMember, loadMemberChangeRequests, loadMemberPayments, loadMemberProofs } from "../../lib/queries";
+import NotifyToggle from "../../components/NotifyToggle";
+import ProofForm from "./proof-form";
+import { monthsLabel } from "../../lib/receipt";
+import { parseProofMonths } from "../../lib/proof";
 import MyDataForm from "./my-data-form";
 import { formatDateId, baseTrxCode } from "../../lib/receipt";
 
@@ -33,10 +37,11 @@ export default async function SayaPage() {
   }
 
   const now = jakartaYearMonth(new Date());
-  const [payments, announcement, requests] = await Promise.all([
+  const [payments, announcement, requests, proofs] = await Promise.all([
     loadMemberPayments(member.id, now.year),
     loadAnnouncement(),
     loadMemberChangeRequests(member.id),
+    loadMemberProofs(member.id),
   ]);
   const waiting = requests.find((r) => r.status === "pending");
   const last = requests.find((r) => r.status !== "pending");
@@ -68,6 +73,29 @@ export default async function SayaPage() {
           )}
         </section>
 
+        {member.isActive ? (
+          <ProofForm unpaidMonths={paidFlags.map((p, i) => (p ? 0 : i + 1)).filter((m) => m > 0)} year={now.year} />
+        ) : null}
+        {proofs.length > 0 ? (
+          <section className="card flex flex-col gap-2 p-4 text-sm">
+            <h2 className="font-semibold">Bukti transfer saya</h2>
+            {proofs.map((p) => (
+              <div key={p.id} className="flex items-start justify-between gap-3 border-t border-black/10 pt-2 first:border-0 first:pt-0">
+                <div>
+                  <p>{monthsLabel(p.year, parseProofMonths(p.months))}</p>
+                  <p className="text-xs opacity-70">{formatDateId(p.createdAt)}</p>
+                  {p.status === "rejected" && p.reviewNote ? <p className="text-xs opacity-70">Alasan: {p.reviewNote}</p> : null}
+                </div>
+                <span className={p.status === "pending" ? "badge badge-warn" : p.status === "approved" ? "badge badge-ok" : "badge badge-muted"}>
+                  {p.status === "pending" ? "Menunggu" : p.status === "approved" ? "Dicatat" : "Ditolak"}
+                </span>
+              </div>
+            ))}
+          </section>
+        ) : null}
+
+        <NotifyToggle arrears={arrears} owed={owed} />
+
         <MyDataForm
           nama={member.nama}
           whatsapp={member.whatsappNumber ?? ""}
@@ -87,7 +115,7 @@ export default async function SayaPage() {
               return (
                 <div
                   key={i}
-                  className={`rounded-lg border p-2 text-center text-xs ${paid ? "badge-ok" : future ? "opacity-40" : "badge-warn"}`}
+                  className={`rounded-lg p-2 text-center text-xs ${paid ? "badge-ok" : future ? "badge-muted opacity-60" : "badge-warn"}`}
                 >
                   <p className="font-medium">{MONTH_SHORT[i]}</p>
                   <p>{paid ? "Lunas" : future ? "-" : "Belum"}</p>
