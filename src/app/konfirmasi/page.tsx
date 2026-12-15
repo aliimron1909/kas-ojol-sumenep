@@ -6,7 +6,7 @@ import { formatRupiah } from "../../lib/format";
 import { formatDateTimeWib } from "../../lib/ledger";
 import { canMutate } from "../../lib/permissions";
 import { parseProofMonths, proofTotal } from "../../lib/proof";
-import { loadProofs, type ProofRow } from "../../lib/queries";
+import { loadProofs, type ProofRow, loadMonthlyAmount } from "../../lib/queries";
 import { monthsLabel } from "../../lib/receipt";
 import ReviewButtons from "./review-buttons";
 
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const STATUS_LABEL = { pending: "Menunggu", approved: "Dicatat", rejected: "Ditolak" } as const;
 
-function Item({ p, canDecide }: { p: ProofRow; canDecide: boolean }) {
+function Item({ p, canDecide, amount }: { p: ProofRow; canDecide: boolean; amount: number }) {
   const months = parseProofMonths(p.months);
   return (
     <li className="card flex flex-col gap-2 p-4 text-sm">
@@ -25,7 +25,7 @@ function Item({ p, canDecide }: { p: ProofRow; canDecide: boolean }) {
         <span className={p.status === "pending" ? "badge badge-warn" : p.status === "approved" ? "badge badge-ok" : "badge badge-muted"}>{STATUS_LABEL[p.status]}</span>
       </div>
       <p>
-        {monthsLabel(p.year, months)} · <b>{formatRupiah(proofTotal(months))}</b>
+        {monthsLabel(p.year, months)} · <b>{formatRupiah(proofTotal(months, amount))}</b>
       </p>
       {p.note ? <p className="text-xs opacity-70">Catatan: {p.note}</p> : null}
       {p.reviewNote ? <p className="text-xs opacity-70">Alasan tolak: {p.reviewNote}</p> : null}
@@ -48,6 +48,7 @@ export default async function KonfirmasiPage() {
   } catch {
     ready = false;
   }
+  const monthlyAmount = await loadMonthlyAmount();
   const pending = rows.filter((r) => r.status === "pending");
   const done = rows.filter((r) => r.status !== "pending").slice(0, 20);
   const canDecide = canMutate(session.role);
@@ -72,7 +73,7 @@ export default async function KonfirmasiPage() {
             ) : (
               <ul className="flex flex-col gap-3">
                 {pending.map((p) => (
-                  <Item key={p.id} p={p} canDecide={canDecide} />
+                  <Item key={p.id} p={p} canDecide={canDecide} amount={monthlyAmount} />
                 ))}
               </ul>
             )}
@@ -81,7 +82,7 @@ export default async function KonfirmasiPage() {
                 <h2 className="text-sm font-semibold">Riwayat</h2>
                 <ul className="flex flex-col gap-3">
                   {done.map((p) => (
-                    <Item key={p.id} p={p} canDecide={false} />
+                    <Item key={p.id} p={p} canDecide={false} amount={monthlyAmount} />
                   ))}
                 </ul>
               </>

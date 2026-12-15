@@ -1,3 +1,4 @@
+import { MONTHLY_AMOUNT_KEY, parseMonthlyAmount } from "./monthly-amount";
 import { ANNOUNCEMENT_KEY, parseAnnouncement, type Announcement } from "./announcement";
 import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
@@ -329,6 +330,7 @@ export type MyChangeRequest = {
   proposedWhatsapp: string | null;
   status: "pending" | "approved" | "rejected";
   createdAt: Date;
+  reviewNote: string | null;
 };
 
 /** Usulan terbaru satu anggota (tabel belum ada: daftar kosong). */
@@ -341,6 +343,7 @@ export async function loadMemberChangeRequests(memberId: number, limit = 3): Pro
         proposedWhatsapp: schema.memberChangeRequests.proposedWhatsapp,
         status: schema.memberChangeRequests.status,
         createdAt: schema.memberChangeRequests.createdAt,
+        reviewNote: schema.memberChangeRequests.reviewNote,
       })
       .from(schema.memberChangeRequests)
       .where(eq(schema.memberChangeRequests.memberId, memberId))
@@ -421,4 +424,9 @@ export async function loadMemberProofs(memberId: number, limit = 5): Promise<Pro
   } catch {
     return [];
   }
+}
+
+/** Nominal iuran bulanan saat ini (pengaturan bendahara, bawaan Rp5.000). */
+export async function loadMonthlyAmount(): Promise<number> {
+  return parseMonthlyAmount(await getSetting(MONTHLY_AMOUNT_KEY));
 }

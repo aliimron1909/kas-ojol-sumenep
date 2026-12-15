@@ -2,12 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../../components/AppShell";
 import { getStaffSession } from "../../../../lib/auth";
-import { DEFAULT_MONTHLY_AMOUNT } from "../../../../lib/constants";
 import { formatRupiah } from "../../../../lib/format";
 import { MONTH_NAMES, PLATFORM_LABEL, jakartaYearMonth } from "../../../../lib/kas";
 import { wibDateString } from "../../../../lib/ledger";
 import { canMutate } from "../../../../lib/permissions";
-import { loadMember, loadMemberPayments } from "../../../../lib/queries";
+import { loadMember, loadMemberPayments, loadMonthlyAmount } from "../../../../lib/queries";
 import { TRX_PATTERN, baseTrxCode } from "../../../../lib/receipt";
 import DeletePaymentButton from "./delete-button";
 import PaymentForm from "./payment-form";
@@ -30,6 +29,7 @@ export default async function PaymentPage({
   if (!Number.isInteger(memberId) || memberId <= 0) notFound();
   const member = await loadMember(memberId);
   if (!member) notFound();
+  const monthlyAmount = await loadMonthlyAmount();
 
   const now = jakartaYearMonth(new Date());
   const yearParam = Number((await searchParams).tahun);
@@ -64,7 +64,7 @@ export default async function PaymentPage({
             year={year}
             paid={paid}
             defaultMonth={defaultMonth}
-            defaultAmount={DEFAULT_MONTHLY_AMOUNT}
+            defaultAmount={monthlyAmount}
             today={wibDateString(new Date())}
           />
         ) : (

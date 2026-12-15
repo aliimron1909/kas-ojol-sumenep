@@ -5,7 +5,7 @@ import { getStaffSession } from "../../lib/auth";
 import { formatRupiah } from "../../lib/format";
 import { buildMatrix, jakartaYearMonth } from "../../lib/kas";
 import { formatDateId } from "../../lib/receipt";
-import { loadMembers, loadPayments } from "../../lib/queries";
+import { loadMembers, loadPayments, loadMonthlyAmount } from "../../lib/queries";
 import ReminderTools from "../../components/ReminderTools";
 import { buildGroupReminder, reminderDayKey, reminderLink, reminderMessage } from "../../lib/reminder";
 import { buildArrearsList, totalOwed } from "../../lib/transparency";
@@ -17,8 +17,8 @@ export default async function TunggakanPage() {
   if (!session) redirect("/login");
 
   const now = jakartaYearMonth(new Date());
-  const [members, payments] = await Promise.all([loadMembers(), loadPayments(now.year)]);
-  const arrears = buildArrearsList(buildMatrix(members, payments, now.year, now));
+  const [members, payments, monthlyAmount] = await Promise.all([loadMembers(), loadPayments(now.year), loadMonthlyAmount()]);
+  const arrears = buildArrearsList(buildMatrix(members, payments, now.year, now), monthlyAmount);
   const waByUrut = new Map(members.map((m) => [m.nomorUrut, m.whatsappNumber]));
   const total = totalOwed(arrears);
   const dayIso = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);

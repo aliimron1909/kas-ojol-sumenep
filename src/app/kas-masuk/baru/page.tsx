@@ -2,11 +2,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../components/AppShell";
 import { getStaffSession } from "../../../lib/auth";
-import { DEFAULT_MONTHLY_AMOUNT } from "../../../lib/constants";
 import { PLATFORM_LABEL, jakartaYearMonth } from "../../../lib/kas";
 import { wibDateString } from "../../../lib/ledger";
 import { canMutate } from "../../../lib/permissions";
-import { loadMember, loadMemberPayments, loadMembers } from "../../../lib/queries";
+import { loadMember, loadMemberPayments, loadMembers, loadMonthlyAmount } from "../../../lib/queries";
 import PaymentForm from "../../anggota/[id]/iuran/payment-form";
 import MemberPicker from "./member-picker";
 
@@ -47,6 +46,7 @@ export default async function NewIncomePage({
   if (!Number.isInteger(memberId) || memberId <= 0) notFound();
   const member = await loadMember(memberId);
   if (!member) notFound();
+  const monthlyAmount = await loadMonthlyAmount();
 
   const payments = await loadMemberPayments(memberId, year);
   const paid: Record<number, number> = {};
@@ -79,7 +79,7 @@ export default async function NewIncomePage({
             year={year}
             paid={paid}
             defaultMonth={defaultMonth}
-            defaultAmount={DEFAULT_MONTHLY_AMOUNT}
+            defaultAmount={monthlyAmount}
             today={wibDateString(new Date())}
           />
         ) : (

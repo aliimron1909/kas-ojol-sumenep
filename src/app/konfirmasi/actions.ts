@@ -9,9 +9,8 @@ import { formatRupiah } from "../../lib/format";
 import { MONTH_NAMES } from "../../lib/kas";
 import { ForbiddenError } from "../../lib/permissions";
 import { parseProofMonths, proofTotal } from "../../lib/proof";
-import { loadMember, loadMemberPayments } from "../../lib/queries";
+import { loadMember, loadMemberPayments, loadMonthlyAmount } from "../../lib/queries";
 import { generateTrxCode, monthsLabel, rowTrxCode } from "../../lib/receipt";
-import { DEFAULT_MONTHLY_AMOUNT } from "../../lib/constants";
 import type { FormState } from "../actions";
 
 async function guard() {
@@ -48,13 +47,14 @@ export async function approveProofAction(_prev: FormState, formData: FormData): 
     return { error: `Sudah tercatat lunas: ${already.map((m) => MONTH_NAMES[m - 1]).join(", ")}. Tolak bukti ini.` };
   }
 
+  const monthlyAmount = await loadMonthlyAmount();
   const now = new Date();
   const base = generateTrxCode(now);
   const rows = months.map((month, i) => ({
     memberId: proof.memberId,
     year: proof.year,
     month,
-    amount: DEFAULT_MONTHLY_AMOUNT,
+    amount: monthlyAmount,
     trxCode: rowTrxCode(base, i, months.length),
     notes: `Bukti transfer #${proof.id}`,
     paidAt: now,
@@ -71,7 +71,7 @@ export async function approveProofAction(_prev: FormState, formData: FormData): 
     action: "setujui_bukti_transfer",
     targetTable: "payment_proofs",
     targetId: id,
-    summary: `Menyetujui bukti transfer ${member.nama} ${monthsLabel(proof.year, months)} ${formatRupiah(proofTotal(months))} (${base})`,
+    summary: `Menyetujui bukti transfer ${member.nama} ${monthsLabel(proof.year, months)} ${formatRupiah(proofTotal(months, monthlyAmount))} (${base})`,
   });
   revalidatePath("/konfirmasi");
   revalidatePath("/anggota");

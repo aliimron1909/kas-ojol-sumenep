@@ -5,7 +5,6 @@ import { getStaffSession } from "../../lib/auth";
 import { PLATFORMS } from "../../lib/constants";
 import { formatRupiah } from "../../lib/format";
 import {
-  DEFAULT_MONTHLY_AMOUNT,
   MONTH_NAMES,
   MONTH_SHORT,
   PLATFORM_LABEL,
@@ -19,7 +18,7 @@ import {
   type YearMonth,
 } from "../../lib/kas";
 import { canImport, canMutate } from "../../lib/permissions";
-import { countPendingChangeRequests, loadMembers, loadPendingProofCount, loadPayments, loadYears } from "../../lib/queries";
+import { countPendingChangeRequests, loadMembers, loadPendingProofCount, loadPayments, loadYears, loadMonthlyAmount } from "../../lib/queries";
 import ImportPanel from "./import-panel";
 
 export const dynamic = "force-dynamic";
@@ -30,8 +29,8 @@ function isFuture(year: number, month: number, now: YearMonth): boolean {
   return year > now.year || (year === now.year && month > now.month);
 }
 
-function cellText(amount: number | null, year: number, month: number, now: YearMonth): string {
-  if (amount !== null) return amount === DEFAULT_MONTHLY_AMOUNT ? "✓" : shortAmount(amount);
+function cellText(amount: number | null, year: number, month: number, now: YearMonth, monthly: number): string {
+  if (amount !== null) return amount === monthly ? "✓" : shortAmount(amount);
   return isFuture(year, month, now) ? "" : "–";
 }
 
@@ -54,12 +53,13 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
   const q = (sp.q ?? "").slice(0, 60);
   const canEdit = canMutate(session.role);
 
-  const [members, payments, years, pendingChanges, pendingProofs] = await Promise.all([
+  const [members, payments, years, pendingChanges, pendingProofs, monthlyAmount] = await Promise.all([
     loadMembers(),
     loadPayments(year),
     loadYears(),
     countPendingChangeRequests(),
     loadPendingProofCount(),
+    loadMonthlyAmount(),
   ]);
   const all = buildMatrix(members, payments, year, now);
   const rows = filterMatrix(all, { q, status, platform });
@@ -160,7 +160,7 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
                     className={`month-chip ${amount !== null ? "month-chip-paid" : ""}`}
                   >
                     <span className="text-[10px] opacity-70">{MONTH_SHORT[i]}</span>
-                    <span className="text-xs font-semibold">{cellText(amount, year, i + 1, now)}</span>
+                    <span className="text-xs font-semibold">{cellText(amount, year, i + 1, now, monthlyAmount)}</span>
                   </div>
                 ))}
               </div>
@@ -209,7 +209,7 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
                       className={`text-center ${amount !== null ? "cell-paid" : "opacity-60"}`}
                       title={`${MONTH_NAMES[i]} ${year}`}
                     >
-                      {cellText(amount, year, i + 1, now)}
+                      {cellText(amount, year, i + 1, now, monthlyAmount)}
                     </td>
                   ))}
                   <td className="whitespace-nowrap text-right font-semibold">{formatRupiah(r.total)}</td>

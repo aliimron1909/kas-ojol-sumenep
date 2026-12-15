@@ -11,6 +11,8 @@ import {
   formatShortDate,
   ledgerTotals,
   paginate,
+  normalizeQuery,
+  parseDateParam,
   parseLedgerType,
   type LedgerRow,
 } from "../../lib/ledger";
@@ -21,7 +23,7 @@ import DeleteExpenseButton from "../kas-keluar/delete-expense-button";
 export const dynamic = "force-dynamic";
 
 const PER_PAGE = 50;
-type SearchParams = { tahun?: string; bulan?: string; jenis?: string; hal?: string };
+type SearchParams = { tahun?: string; bulan?: string; jenis?: string; hal?: string; q?: string; dari?: string; sampai?: string };
 
 function numberOrUndefined(value: string | undefined, min: number, max: number): number | undefined {
   const n = Number(value);
@@ -37,11 +39,14 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const year = sp.tahun === "semua" ? undefined : (numberOrUndefined(sp.tahun, 2000, 2100) ?? now.year);
   const month = numberOrUndefined(sp.bulan, 1, 12);
   const type = parseLedgerType(sp.jenis);
+  const q = normalizeQuery(sp.q);
+  const from = parseDateParam(sp.dari);
+  const to = parseDateParam(sp.sampai);
   const canEdit = canMutate(session.role);
 
   const { payments, expenses } = await loadLedgerSources();
   const full = buildLedger(payments, expenses);
-  const filtered = filterLedger(full, { year, month, type });
+  const filtered = filterLedger(full, { year, month, type, q, from, to });
   const totals = ledgerTotals(filtered);
   // Tampilan riwayat: terbaru di atas (saldo berjalan tetap dihitung dari yang terlama).
   const pageInfo = paginate([...filtered].reverse(), Number(sp.hal) || 1, PER_PAGE);
@@ -52,6 +57,9 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
     p.set("tahun", year ? String(year) : "semua");
     if (month) p.set("bulan", String(month));
     if (type !== "semua") p.set("jenis", type);
+    if (q) p.set("q", q);
+    if (from) p.set("dari", from);
+    if (to) p.set("sampai", to);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     return p.toString();
   };
@@ -59,6 +67,9 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   if (year) exportQuery.set("tahun", String(year));
   if (month) exportQuery.set("bulan", String(month));
   if (type !== "semua") exportQuery.set("jenis", type);
+  if (q) exportQuery.set("q", q);
+  if (from) exportQuery.set("dari", from);
+  if (to) exportQuery.set("sampai", to);
 
   const Actions = ({ r }: { r: LedgerRow }) =>
     canEdit && r.type === "keluar" ? (
@@ -97,6 +108,17 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
             <option value="masuk">Masuk</option>
             <option value="keluar">Keluar</option>
           </select>
+          <input name="q" defaultValue={q} placeholder="Cari nama atau kode transaksi" aria-label="Cari" className="field col-span-3" />
+          <label className="col-span-3 grid grid-cols-2 gap-3 text-xs opacity-80">
+            <span className="flex flex-col gap-1">
+              Dari tanggal
+              <input type="date" name="dari" defaultValue={from ?? ""} className="field" />
+            </span>
+            <span className="flex flex-col gap-1">
+              Sampai tanggal
+              <input type="date" name="sampai" defaultValue={to ?? ""} className="field" />
+            </span>
+          </label>
           <button type="submit" className="btn col-span-3">
             Terapkan
           </button>

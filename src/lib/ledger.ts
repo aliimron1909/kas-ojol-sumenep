@@ -92,13 +92,39 @@ export function buildLedger(payments: LedgerPayment[], expenses: LedgerExpense[]
   });
 }
 
-export type LedgerFilter = { year?: number; month?: number; type?: "semua" | LedgerType };
+export type LedgerFilter = {
+  year?: number;
+  month?: number;
+  type?: "semua" | LedgerType;
+  /** Cari di uraian (nama anggota, kategori) atau kode transaksi. */
+  q?: string;
+  /** Rentang tanggal (YYYY-MM-DD), kedua ujung ikut dihitung. */
+  from?: string;
+  to?: string;
+};
+
+const DATE_PARAM = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Tanggal YYYY-MM-DD yang valid, atau undefined. */
+export function parseDateParam(value: unknown): string | undefined {
+  if (typeof value !== "string" || !DATE_PARAM.test(value)) return undefined;
+  const d = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? undefined : value;
+}
+
+/** Kata kunci pencarian dirapikan: huruf kecil, spasi tunggal, maksimal 60 karakter. */
+export function normalizeQuery(value: unknown): string {
+  return String(value ?? "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 60);
+}
 
 export function filterLedger(rows: LedgerRow[], f: LedgerFilter): LedgerRow[] {
   return rows.filter((r) => {
     if (f.year && Number(r.date.slice(0, 4)) !== f.year) return false;
     if (f.month && Number(r.date.slice(5, 7)) !== f.month) return false;
     if (f.type && f.type !== "semua" && r.type !== f.type) return false;
+    if (f.from && r.date < f.from) return false;
+    if (f.to && r.date > f.to) return false;
+    if (f.q && !`${r.uraian} ${r.trxCode}`.toLowerCase().includes(f.q)) return false;
     return true;
   });
 }
