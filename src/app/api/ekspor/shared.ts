@@ -1,5 +1,5 @@
 import { getStaffSession } from "../../../lib/auth";
-import { buildLedger, filterLedger, parseLedgerType, type LedgerRow } from "../../../lib/ledger";
+import { buildLedger, filterLedger, normalizeQuery, parseDateParam, parseLedgerType, type LedgerRow } from "../../../lib/ledger";
 import { MONTH_NAMES } from "../../../lib/kas";
 import { loadLedgerSources } from "../../../lib/queries";
 
@@ -20,7 +20,14 @@ export async function loadExport(req: Request): Promise<ExportData> {
   const validMonth = Number.isInteger(month) && month >= 1 && month <= 12 ? month : undefined;
 
   const { payments, expenses } = await loadLedgerSources();
-  const rows = filterLedger(buildLedger(payments, expenses), { year: validYear, month: validMonth, type });
+  const rows = filterLedger(buildLedger(payments, expenses), {
+    year: validYear,
+    month: validMonth,
+    type,
+    q: normalizeQuery(url.searchParams.get("q")),
+    from: parseDateParam(url.searchParams.get("dari")),
+    to: parseDateParam(url.searchParams.get("sampai")),
+  });
 
   const parts = [validMonth ? MONTH_NAMES[validMonth - 1] : null, validYear ? String(validYear) : "semua tahun"].filter(Boolean);
   const typeLabel = type === "masuk" ? " (pemasukan)" : type === "keluar" ? " (kas keluar)" : "";

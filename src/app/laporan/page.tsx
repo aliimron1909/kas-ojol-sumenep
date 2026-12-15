@@ -6,7 +6,7 @@ import { getStaffSession } from "../../lib/auth";
 import { buildMatrix, jakartaYearMonth, type MemberRow } from "../../lib/kas";
 import { buildLedger } from "../../lib/ledger";
 import { buildMonthlyReport, parseMonthParam } from "../../lib/monthly-report";
-import { loadLedgerSources, loadMembers, loadPayments } from "../../lib/queries";
+import { loadLedgerSources, loadMembers, loadPayments, loadMonthlyAmount } from "../../lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +16,16 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
 
   const now = jakartaYearMonth(new Date());
   const picked = parseMonthParam((await searchParams).bulan) ?? now;
-  const [members, payments, sources] = await Promise.all([
+  const [members, payments, sources, monthlyAmount] = await Promise.all([
     loadMembers() as Promise<MemberRow[]>,
     loadPayments(picked.year),
     loadLedgerSources(),
+    loadMonthlyAmount(),
   ]);
   const report = buildMonthlyReport({
     year: picked.year,
     month: picked.month,
+    monthlyAmount,
     ledger: buildLedger(sources.payments, sources.expenses),
     matrix: buildMatrix(members, payments, picked.year, picked),
   });
@@ -38,9 +40,14 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
       <div className="flex flex-col gap-4">
         <div className="flex items-end justify-between gap-3">
           <h1 className="text-xl font-bold">Laporan bulanan</h1>
-          <Link href="/riwayat" className="btn-ghost">
-            Riwayat
-          </Link>
+          <span className="flex gap-2">
+            <Link href="/rekap" className="btn-ghost">
+              Rekap tahunan
+            </Link>
+            <Link href="/riwayat" className="btn-ghost">
+              Riwayat
+            </Link>
+          </span>
         </div>
 
         <form method="get" className="card flex items-center gap-3 p-4">

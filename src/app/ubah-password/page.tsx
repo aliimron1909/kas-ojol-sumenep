@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell, { initials } from "../../components/AppShell";
+import MonthlyAmountCard from "../../components/MonthlyAmountCard";
 import BackupCard from "../../components/BackupCard";
 import AnnouncementForm from "../../components/AnnouncementForm";
 import LogoutAllCard from "../../components/LogoutAllCard";
@@ -14,7 +15,7 @@ import { ROLE_LABEL, canChangeUsername } from "../../lib/account";
 import { getSession } from "../../lib/auth";
 import { APP_VERSION } from "../../lib/constants";
 import { canImport, canMutate, canPostAnnouncement, isStaff } from "../../lib/permissions";
-import { PUBLIC_TOKEN_KEY, getSetting, loadAnnouncement } from "../../lib/queries";
+import { PUBLIC_TOKEN_KEY, getSetting, loadAnnouncement, loadMonthlyAmount } from "../../lib/queries";
 import { logoutAction } from "../actions";
 import PasswordForm from "./password-form";
 
@@ -84,6 +85,7 @@ export default async function AkunPage() {
 
         {canPostAnnouncement(session.role) ? <AnnouncementForm current={announcement?.text ?? ""} /> : null}
 
+        {canMutate(session.role) ? <MonthlyAmountCard amount={await loadMonthlyAmount()} /> : null}
         {canMutate(session.role) ? <BackupCard /> : null}
 
         <LockToggle />

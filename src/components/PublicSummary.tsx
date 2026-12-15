@@ -1,7 +1,7 @@
 import { formatRupiah } from "../lib/format";
-import { DEFAULT_MONTHLY_AMOUNT, MONTH_NAMES, buildMatrix, computeDashboard, jakartaYearMonth } from "../lib/kas";
+import { MONTH_NAMES, buildMatrix, computeDashboard, jakartaYearMonth } from "../lib/kas";
 import { formatShortDate } from "../lib/ledger";
-import { loadAnnouncement, loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals } from "../lib/queries";
+import { loadAnnouncement, loadExpenses, loadMembers, loadPayments, loadRecentExpenses, loadTotals, loadMonthlyAmount } from "../lib/queries";
 import { generalPaymentMessage, memberPaymentMessage, paymentLink } from "../lib/payment";
 import { arrearsTone } from "../lib/arrears-color";
 import { buildArrearsList, totalOwed } from "../lib/transparency";
@@ -22,12 +22,13 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 /** Ringkasan kas untuk umum: saldo, tren, kas keluar, dan daftar penunggak (nama lengkap). Dipakai beranda dan Kas Terbuka. */
 export default async function PublicSummary() {
   const now = jakartaYearMonth(new Date());
-  const [members, payments, expenses, totals, recent] = await Promise.all([
+  const [members, payments, expenses, totals, recent, monthlyAmount] = await Promise.all([
     loadMembers(),
     loadPayments(now.year),
     loadExpenses(now.year),
     loadTotals(),
     loadRecentExpenses(30),
+    loadMonthlyAmount(),
   ]);
   const d = computeDashboard({
     members,
@@ -38,7 +39,7 @@ export default async function PublicSummary() {
     now,
   });
   const matrix = buildMatrix(members, payments, now.year, now);
-  const arrears = buildArrearsList(matrix);
+  const arrears = buildArrearsList(matrix, monthlyAmount);
   const activeRows = matrix.filter((m) => m.isActive);
   const maxArrears = Math.max(1, ...activeRows.map((m) => m.arrears));
   const listRows: MemberListRow[] = activeRows.map((m) => {
@@ -48,10 +49,10 @@ export default async function PublicSummary() {
       nomorUrut: m.nomorUrut,
       nama: m.nama,
       months: m.arrears,
-      owedText: formatRupiah(m.arrears * DEFAULT_MONTHLY_AMOUNT),
+      owedText: formatRupiah(m.arrears * monthlyAmount),
       payHref:
         m.arrears > 0
-          ? paymentLink(memberPaymentMessage(m.nomorUrut, m.nama, m.arrears, m.arrears * DEFAULT_MONTHLY_AMOUNT))
+          ? paymentLink(memberPaymentMessage(m.nomorUrut, m.nama, m.arrears, m.arrears * monthlyAmount))
           : null,
       bg: tone?.bg ?? null,
       stripe: tone?.stripe ?? null,

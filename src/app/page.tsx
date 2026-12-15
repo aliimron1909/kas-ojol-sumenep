@@ -13,8 +13,8 @@ import { fetchLatestApk } from "../lib/github";
 import { formatRupiah } from "../lib/format";
 import { MONTH_NAMES, computeDashboard, computeTrend, jakartaYearMonth } from "../lib/kas";
 import { accountRequestLink } from "../lib/member-account";
-import { canMutate } from "../lib/permissions";
-import { loadAnnouncement, loadExpenses, loadMembers, loadPayments, loadTotals, loadYears } from "../lib/queries";
+import { canMutate, canReviewChangeRequests } from "../lib/permissions";
+import { countPendingChangeRequests, loadAnnouncement, loadExpenses, loadPendingProofCount, loadMembers, loadPayments, loadTotals, loadYears } from "../lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +87,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const earliest = years.length ? Math.min(...years) : now.year;
   const chartYear = clampChartYear(yearParam, now.year, earliest);
   const announcement = await loadAnnouncement();
+  const [pendingProofs, pendingChanges] = canReviewChangeRequests(session.role)
+    ? await Promise.all([loadPendingProofCount(), countPendingChangeRequests()])
+    : [0, 0];
   const [chartPayments, chartExpenses] =
     chartYear === now.year ? [payments, expenses] : await Promise.all([loadPayments(chartYear), loadExpenses(chartYear)]);
   const trend = computeTrend(chartPayments, chartExpenses, chartYear);
@@ -97,6 +100,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
     <AppShell session={session} active="dashboard">
       <div className="flex flex-col gap-4">
         {announcement ? <AnnouncementBanner text={announcement.text} by={announcement.by} at={announcement.at} /> : null}
+        {pendingProofs + pendingChanges > 0 ? (
+          <section className="card flex flex-col gap-2 border-l-4 border-[var(--warn)] p-4 text-sm">
+            <h2 className="font-semibold">Perlu tindakan</h2>
+            {pendingProofs > 0 ? (
+              <Link href="/konfirmasi" className="underline">
+                {pendingProofs} bukti transfer menunggu konfirmasi
+              </Link>
+            ) : null}
+            {pendingChanges > 0 ? (
+              <Link href="/usulan" className="underline">
+                {pendingChanges} usulan ubah data menunggu persetujuan
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
         <section className="card p-5">
           <p className="text-sm opacity-70">Saldo Kas Bersih</p>
           <p className="mt-1 text-3xl font-bold">{formatRupiah(d.saldo)}</p>

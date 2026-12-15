@@ -24,8 +24,8 @@ export function validateProofMonths(raw: unknown[], paidMonths: number[]): { ok:
   return { ok: true, months };
 }
 
-export function proofTotal(months: number[]): number {
-  return months.length * DEFAULT_MONTHLY_AMOUNT;
+export function proofTotal(months: number[], monthlyAmount: number = DEFAULT_MONTHLY_AMOUNT): number {
+  return months.length * monthlyAmount;
 }
 
 export function parseProofMonths(text: string): number[] {

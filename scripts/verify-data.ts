@@ -28,6 +28,9 @@ import { isStaff, canManageMemberAccounts } from "../src/lib/permissions";
 import { NOTIFY_DAYS, reminderNotification } from "../src/lib/notify";
 import { BULK_BATCH_SIZE, uniqueUsername } from "../src/lib/member-account";
 import { parseProofMonths, proofTotal, validateProofDataUrl, validateProofMonths } from "../src/lib/proof";
+import { buildLedger as buildLedgerForRecap, filterLedger as filterLedgerForRecap, normalizeQuery, parseDateParam } from "../src/lib/ledger";
+import { MAX_MONTHLY_AMOUNT, parseMonthlyAmount, validateMonthlyAmountInput } from "../src/lib/monthly-amount";
+import { buildYearlyRecap } from "../src/lib/yearly-recap";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -969,6 +972,55 @@ async function main() {
     assert.ok(lap.includes("Bulan sebelumnya") && lap.includes("hasNext"));
     const saya = readFileSync("src/app/saya/page.tsx", "utf8");
     assert.ok(saya.includes("ProofForm") && saya.includes("NotifyToggle") && saya.includes("MyDataForm"));
+  });
+
+  await check("riwayat: cari nama/kode dan rentang tanggal", () => {
+    const rows = buildLedgerForRecap(
+      [
+        { id: 1, memberName: "Budi Santoso", year: 2026, month: 1, amount: 5000, trxCode: "TRX-20260105-AAAAA", paidAt: new Date("2026-01-05T03:00:00Z") },
+        { id: 2, memberName: "Siti", year: 2026, month: 2, amount: 5000, trxCode: "TRX-20260210-BBBBB", paidAt: new Date("2026-02-10T03:00:00Z") },
+      ],
+      [{ id: 1, expenseDate: "2026-02-15", category: "Santunan", description: "Anggota sakit", amount: 2000, trxCode: "KLR-20260215-ZZZZZ" }],
+    );
+    assert.equal(filterLedgerForRecap(rows, { q: normalizeQuery("  BUDI ") }).length, 1);
+    assert.equal(filterLedgerForRecap(rows, { q: "bbbbb" }).length, 1);
+    assert.equal(filterLedgerForRecap(rows, { from: "2026-02-01", to: "2026-02-10" }).length, 1);
+    assert.equal(filterLedgerForRecap(rows, { from: "2026-02-01" }).length, 2);
+    assert.equal(parseDateParam("2026-02-30"), undefined);
+    assert.equal(parseDateParam("2026-02-28"), "2026-02-28");
+    assert.equal(parseDateParam("abc"), undefined);
+    const recap = buildYearlyRecap({
+      year: 2026,
+      ledger: rows,
+      matrix: [
+        { id: 1, nomorUrut: 1, nama: "Budi", whatsappNumber: null, platform: "lainnya", isActive: true, months: [5000, 5000, ...Array(10).fill(null)], total: 10000, paidCount: 2, arrears: 0 },
+        { id: 2, nomorUrut: 2, nama: "Siti", whatsappNumber: null, platform: "lainnya", isActive: true, months: [5000, null, ...Array(10).fill(null)], total: 5000, paidCount: 1, arrears: 1 },
+      ],
+      cutoffMonth: 2,
+    });
+    assert.equal(recap.masuk, 10000);
+    assert.equal(recap.keluar, 2000);
+    assert.equal(recap.saldoAkhir, 8000);
+    assert.equal(recap.saldoAwal, 0);
+    assert.deepEqual(recap.disciplined, ["Budi"]);
+    assert.equal(recap.arrearsCount, 1);
+    assert.ok(recap.text.includes("Saldo akhir") && recap.text.includes("1 dari 2"));
+  });
+
+  await check("nominal iuran: validasi dan nilai bawaan", () => {
+    assert.equal(parseMonthlyAmount(null), DEFAULT_MONTHLY_AMOUNT);
+    assert.equal(parseMonthlyAmount("abc"), DEFAULT_MONTHLY_AMOUNT);
+    assert.equal(parseMonthlyAmount("10000"), 10000);
+    assert.equal(parseMonthlyAmount("10"), DEFAULT_MONTHLY_AMOUNT);
+    const ok = validateMonthlyAmountInput("10.000");
+    assert.deepEqual(ok.ok ? ok.amount : null, 10000);
+    assert.equal(validateMonthlyAmountInput("7250").ok, false);
+    assert.equal(validateMonthlyAmountInput("500").ok, false);
+    assert.equal(validateMonthlyAmountInput(String(MAX_MONTHLY_AMOUNT + 500)).ok, false);
+    assert.equal(validateMonthlyAmountInput("abc").ok, false);
+    assert.ok(readFileSync("src/app/nominal-actions.ts", "utf8").includes("requireBendahara"));
+    assert.ok(readFileSync("src/app/rekap/page.tsx", "utf8").includes("getStaffSession()"));
+    assert.ok(readFileSync("src/app/page.tsx", "utf8").includes("Perlu tindakan"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

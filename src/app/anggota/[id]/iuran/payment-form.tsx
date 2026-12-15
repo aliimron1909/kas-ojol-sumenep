@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { MONTH_NAMES, MONTH_SHORT, shortAmount } from "../../../../lib/kas";
 import type { FormState } from "../../../actions";
 import { recordPaymentAction } from "../../iuran-actions";
@@ -23,14 +23,27 @@ export default function PaymentForm({
   today: string;
 }) {
   const [state, action, pending] = useActionState(recordPaymentAction, initial);
+  const formRef = useRef<HTMLFormElement>(null);
+  const unpaid = MONTH_SHORT.filter((_, i) => paid[i + 1] === undefined).length;
+
+  function selectAllUnpaid() {
+    formRef.current?.querySelectorAll<HTMLInputElement>('input[name="bulan"]').forEach((el) => {
+      el.checked = true;
+    });
+  }
 
   return (
-    <form action={action} className="card flex flex-col gap-4 p-5">
+    <form ref={formRef} action={action} className="card flex flex-col gap-4 p-5">
       <input type="hidden" name="memberId" value={memberId} />
       <input type="hidden" name="year" value={year} />
 
       <fieldset>
         <legend className="mb-2 text-sm font-semibold">Pilih bulan yang dibayar</legend>
+        {unpaid > 1 ? (
+          <button type="button" onClick={selectAllUnpaid} className="btn-ghost mb-2 w-full">
+            Bayar di muka: pilih semua bulan yang belum lunas ({unpaid} bulan)
+          </button>
+        ) : null}
         <div className="grid grid-cols-4 gap-2">
           {MONTH_SHORT.map((label, i) => {
             const month = i + 1;
