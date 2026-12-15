@@ -27,6 +27,7 @@ import { myPaymentRows } from "../src/lib/member-view";
 import { isStaff, canManageMemberAccounts } from "../src/lib/permissions";
 import { NOTIFY_DAYS, reminderNotification } from "../src/lib/notify";
 import { BULK_BATCH_SIZE, uniqueUsername } from "../src/lib/member-account";
+import { parseProofMonths, proofTotal, validateProofDataUrl, validateProofMonths } from "../src/lib/proof";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -943,6 +944,24 @@ async function main() {
     assert.ok(BULK_BATCH_SIZE > 0 && BULK_BATCH_SIZE <= 30);
     const page = readFileSync("src/app/anggota/akun-massal/page.tsx", "utf8");
     assert.ok(page.includes("getStaffSession()") && page.includes("canManageMemberAccounts"));
+  });
+
+  await check("bukti transfer: validasi foto dan bulan", () => {
+    assert.equal(validateProofDataUrl("data:image/png;base64,AAAA").ok, false);
+    assert.equal(validateProofDataUrl("data:image/jpeg;base64,/9j/4AAQ").ok, true);
+    assert.equal(validateProofDataUrl("data:image/jpeg;base64,AAAA").ok, false);
+    assert.equal(validateProofDataUrl("data:image/jpeg;base64,/9j/" + "A".repeat(600 * 1024)).ok, false);
+    const ok = validateProofMonths(["3", "1", "3"], [2]);
+    assert.deepEqual(ok.ok ? ok.months : null, [1, 3]);
+    assert.equal(validateProofMonths([], []).ok, false);
+    assert.equal(validateProofMonths(["2"], [2]).ok, false);
+    assert.equal(validateProofMonths(["13", "abc"], []).ok, false);
+    assert.equal(proofTotal([1, 2, 3]), 3 * DEFAULT_MONTHLY_AMOUNT);
+    assert.deepEqual(parseProofMonths("1,2,x,14"), [1, 2]);
+    const actions = readFileSync("src/app/konfirmasi/actions.ts", "utf8");
+    assert.ok(actions.includes("requireBendahara"));
+    assert.ok(readFileSync("src/app/konfirmasi/page.tsx", "utf8").includes("getStaffSession()"));
+    assert.ok(readFileSync("src/app/api/bukti-transfer/[id]/route.ts", "utf8").includes("loadLinkedMemberId"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

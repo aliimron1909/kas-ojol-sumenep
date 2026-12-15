@@ -19,7 +19,7 @@ import {
   type YearMonth,
 } from "../../lib/kas";
 import { canImport, canMutate } from "../../lib/permissions";
-import { countPendingChangeRequests, loadMembers, loadPayments, loadYears } from "../../lib/queries";
+import { countPendingChangeRequests, loadMembers, loadPendingProofCount, loadPayments, loadYears } from "../../lib/queries";
 import ImportPanel from "./import-panel";
 
 export const dynamic = "force-dynamic";
@@ -54,11 +54,12 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
   const q = (sp.q ?? "").slice(0, 60);
   const canEdit = canMutate(session.role);
 
-  const [members, payments, years, pendingChanges] = await Promise.all([
+  const [members, payments, years, pendingChanges, pendingProofs] = await Promise.all([
     loadMembers(),
     loadPayments(year),
     loadYears(),
     countPendingChangeRequests(),
+    loadPendingProofCount(),
   ]);
   const all = buildMatrix(members, payments, year, now);
   const rows = filterMatrix(all, { q, status, platform });
@@ -86,6 +87,9 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
 
+        <Link href="/konfirmasi" className="btn-ghost text-center">
+          Konfirmasi bukti transfer{pendingProofs > 0 ? ` (${pendingProofs})` : ""}
+        </Link>
         {canEdit ? (
           <Link href="/anggota/akun-massal" className="btn-ghost text-center">
             Buat akun anggota massal
