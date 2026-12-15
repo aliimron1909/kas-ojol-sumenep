@@ -964,6 +964,13 @@ async function main() {
     assert.ok(readFileSync("src/app/api/bukti-transfer/[id]/route.ts", "utf8").includes("loadLinkedMemberId"));
   });
 
+  await check("laporan bulanan punya navigasi bulan dan halaman anggota rapi", () => {
+    const lap = readFileSync("src/app/laporan/page.tsx", "utf8");
+    assert.ok(lap.includes("Bulan sebelumnya") && lap.includes("hasNext"));
+    const saya = readFileSync("src/app/saya/page.tsx", "utf8");
+    assert.ok(saya.includes("ProofForm") && saya.includes("NotifyToggle") && saya.includes("MyDataForm"));
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 

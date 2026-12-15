@@ -115,7 +115,7 @@ export default async function SayaPage() {
               return (
                 <div
                   key={i}
-                  className={`rounded-lg border p-2 text-center text-xs ${paid ? "badge-ok" : future ? "opacity-40" : "badge-warn"}`}
+                  className={`rounded-lg p-2 text-center text-xs ${paid ? "badge-ok" : future ? "badge-muted opacity-60" : "badge-warn"}`}
                 >
                   <p className="font-medium">{MONTH_SHORT[i]}</p>
                   <p>{paid ? "Lunas" : future ? "-" : "Belum"}</p>
