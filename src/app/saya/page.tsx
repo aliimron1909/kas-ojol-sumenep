@@ -8,6 +8,7 @@ import { MONTH_NAMES, MONTH_SHORT, PLATFORM_LABEL, countArrears, jakartaYearMont
 import { DEFAULT_MONTHLY_AMOUNT } from "../../lib/constants";
 import { memberPaymentLink, myPaymentRows } from "../../lib/member-view";
 import { loadAnnouncement, loadLinkedMemberId, loadMember, loadMemberChangeRequests, loadMemberPayments } from "../../lib/queries";
+import NotifyToggle from "../../components/NotifyToggle";
 import MyDataForm from "./my-data-form";
 import { formatDateId, baseTrxCode } from "../../lib/receipt";
 
@@ -67,6 +68,8 @@ export default async function SayaPage() {
             </>
           )}
         </section>
+
+        <NotifyToggle arrears={arrears} owed={owed} />
 
         <MyDataForm
           nama={member.nama}

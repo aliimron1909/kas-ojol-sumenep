@@ -25,6 +25,7 @@ import { buildGroupReminder, reminderDayKey } from "../src/lib/reminder";
 import { accountRequestLink, credentialMessage, generatePassword, suggestUsername } from "../src/lib/member-account";
 import { myPaymentRows } from "../src/lib/member-view";
 import { isStaff, canManageMemberAccounts } from "../src/lib/permissions";
+import { NOTIFY_DAYS, reminderNotification } from "../src/lib/notify";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -920,6 +921,18 @@ async function main() {
     assert.ok(actions.includes('session.role !== "anggota"') && actions.includes("loadLinkedMemberId"));
     const kuitansi = readFileSync("src/app/api/kuitansi/[id]/route.ts", "utf8");
     assert.ok(kuitansi.includes("loadLinkedMemberId"));
+  });
+
+  await check("pengingat notifikasi: isi sesuai tunggakan dan kode native terpasang", () => {
+    assert.equal(reminderNotification(0, 0), null);
+    const n = reminderNotification(2, 10000)!;
+    assert.ok(n.body.includes("2 bulan") && n.body.includes(formatRupiah(10000)));
+    assert.equal(NOTIFY_DAYS, "1,10,20");
+    const plugin = readFileSync("android-native-patch/java/RfNotifyPlugin.java", "utf8");
+    assert.ok(plugin.includes('name = "RfNotify"'));
+    assert.ok(readFileSync("android-native-patch/java/MainActivity.java", "utf8").includes("RfNotifyPlugin.class"));
+    const flow = readFileSync(".github/workflows/native.yml", "utf8");
+    assert.ok(flow.includes("POST_NOTIFICATIONS") && flow.includes("NotifyReceiver"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

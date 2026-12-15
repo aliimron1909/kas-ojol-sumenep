@@ -80,6 +80,13 @@ jobs:
               s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application', 1)
           if 'USE_BIOMETRIC' not in s:
               s = s.replace('<application', '<uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <application', 1)
+          if 'POST_NOTIFICATIONS' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
+          if 'RECEIVE_BOOT_COMPLETED' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <application', 1)
+          if 'NotifyReceiver' not in s:
+              receiver = '<receiver android:name=".NotifyReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n    </application>'
+              s = s.replace('</application>', receiver, 1)
           open(p, 'w').write(s)
           p = 'android-native/app/build.gradle'
           s = open(p).read()
@@ -90,6 +97,7 @@ jobs:
           PY
           grep -n "biometric" android-native/app/build.gradle
           grep -c "USE_BIOMETRIC" android-native/app/src/main/AndroidManifest.xml
+          grep -c "NotifyReceiver" android-native/app/src/main/AndroidManifest.xml
           cat android-native/app/src/main/res/xml/file_paths.xml
           grep -c "fileprovider" android-native/app/src/main/AndroidManifest.xml
 
