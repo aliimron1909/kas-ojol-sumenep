@@ -86,6 +86,12 @@ export default async function AnggotaPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
 
+        {canEdit ? (
+          <Link href="/anggota/akun-massal" className="btn-ghost text-center">
+            Buat akun anggota massal
+          </Link>
+        ) : null}
+
         {canImport(session.role) ? <ImportPanel /> : null}
 
         <form method="get" className="card grid grid-cols-2 gap-3 p-4 md:grid-cols-5">

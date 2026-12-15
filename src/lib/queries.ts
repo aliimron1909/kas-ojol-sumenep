@@ -350,3 +350,13 @@ export async function loadMemberChangeRequests(memberId: number, limit = 3): Pro
     return [];
   }
 }
+
+/** Id anggota yang sudah punya akun; null bila tabel akun anggota belum dibuat. */
+export async function loadMembersWithAccount(): Promise<Set<number> | null> {
+  try {
+    const rows = await getDb().select({ memberId: schema.memberAccounts.memberId }).from(schema.memberAccounts);
+    return new Set(rows.map((r) => r.memberId));
+  } catch {
+    return null;
+  }
+}

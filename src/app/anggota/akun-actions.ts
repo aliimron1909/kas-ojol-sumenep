@@ -6,7 +6,9 @@ import { getDb, schema } from "../../db/client";
 import { validateNewAccount } from "../../lib/account";
 import { writeAudit } from "../../lib/audit";
 import { getSession } from "../../lib/auth";
-import { loadMember, loadMemberAccount } from "../../lib/queries";
+import { loadMember, loadMemberAccount, loadMembers, loadMembersWithAccount } from "../../lib/queries";
+import { BULK_BATCH_SIZE, generatePassword, suggestUsername, uniqueUsername } from "../../lib/member-account";
+import { normalizeWhatsapp } from "../../lib/format";
 import { canManageMemberAccounts } from "../../lib/permissions";
 import { hashPassword } from "../../lib/password";
 import type { FormState } from "../actions";
@@ -98,4 +100,48 @@ export async function toggleMemberAccountAction(formData: FormData): Promise<voi
     summary: `${account.isActive ? "Menonaktifkan" : "Mengaktifkan"} akun anggota ${account.username}`,
   });
   revalidatePath(`/anggota/${memberId}/akun`);
+}
+
+export type BulkCreated = { memberId: number; nomorUrut: number; nama: string; username: string; password: string; whatsapp: string | null };
+export type BulkState = FormState & { created?: BulkCreated[]; remaining?: number };
+
+/** Membuat akun untuk beberapa anggota aktif yang belum punya akun (per kelompok, agar tidak kehabisan waktu). */
+export async function createBulkAccountsAction(_prev: BulkState, _formData: FormData): Promise<BulkState> {
+  const session = await requireManager();
+  if (!session) return { error: "Hanya bendahara dan developer yang boleh membuat akun anggota" };
+  const linked = await loadMembersWithAccount();
+  if (!linked) return { error: "Tabel akun anggota belum siap. Jalankan workflow Database (tabel dan seed) dulu." };
+
+  const all = (await loadMembers()).filter((m) => m.isActive && !linked.has(m.id));
+  const batch = all.slice(0, BULK_BATCH_SIZE);
+  if (batch.length === 0) return { ok: "Semua anggota aktif sudah punya akun.", created: [], remaining: 0 };
+
+  const db = getDb();
+  const taken = new Set((await db.select({ username: schema.users.username }).from(schema.users)).map((u) => u.username));
+  const created: BulkCreated[] = [];
+  for (const m of batch) {
+    const username = uniqueUsername(suggestUsername(m.nama, m.nomorUrut), taken);
+    const password = generatePassword();
+    const [user] = await db
+      .insert(schema.users)
+      .values({ name: m.nama.slice(0, 60), username, passwordHash: await hashPassword(password), role: "anggota" })
+      .returning({ id: schema.users.id });
+    if (!user) continue;
+    try {
+      await db.insert(schema.memberAccounts).values({ userId: user.id, memberId: m.id });
+    } catch {
+      await db.delete(schema.users).where(eq(schema.users.id, user.id));
+      continue;
+    }
+    taken.add(username);
+    created.push({ memberId: m.id, nomorUrut: m.nomorUrut, nama: m.nama, username, password, whatsapp: normalizeWhatsapp(m.whatsappNumber) });
+  }
+  await writeAudit(session, {
+    action: "tambah_akun_anggota_massal",
+    targetTable: "users",
+    targetId: null,
+    summary: `Membuat ${created.length} akun anggota sekaligus`,
+  });
+  revalidatePath("/anggota");
+  return { ok: `${created.length} akun dibuat. Kirim username dan kata sandi ke tiap anggota.`, created, remaining: all.length - created.length };
 }

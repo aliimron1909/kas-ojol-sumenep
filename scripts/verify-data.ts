@@ -26,6 +26,7 @@ import { accountRequestLink, credentialMessage, generatePassword, suggestUsernam
 import { myPaymentRows } from "../src/lib/member-view";
 import { isStaff, canManageMemberAccounts } from "../src/lib/permissions";
 import { NOTIFY_DAYS, reminderNotification } from "../src/lib/notify";
+import { BULK_BATCH_SIZE, uniqueUsername } from "../src/lib/member-account";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -933,6 +934,15 @@ async function main() {
     assert.ok(readFileSync("android-native-patch/java/MainActivity.java", "utf8").includes("RfNotifyPlugin.class"));
     const flow = readFileSync(".github/workflows/native.yml", "utf8");
     assert.ok(flow.includes("POST_NOTIFICATIONS") && flow.includes("NotifyReceiver"));
+  });
+
+  await check("akun massal: username unik dan ukuran kelompok", () => {
+    assert.equal(uniqueUsername("budi1", new Set()), "budi1");
+    assert.equal(uniqueUsername("budi1", new Set(["budi1"])), "budi12");
+    assert.equal(uniqueUsername("a".repeat(30), new Set(["a".repeat(30)])).length, 30);
+    assert.ok(BULK_BATCH_SIZE > 0 && BULK_BATCH_SIZE <= 30);
+    const page = readFileSync("src/app/anggota/akun-massal/page.tsx", "utf8");
+    assert.ok(page.includes("getStaffSession()") && page.includes("canManageMemberAccounts"));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
