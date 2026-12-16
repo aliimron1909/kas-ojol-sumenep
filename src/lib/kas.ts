@@ -8,6 +8,8 @@ export type MemberRow = {
   whatsappNumber: string | null;
   platform: Platform;
   isActive: boolean;
+  /** Bulan mulai wajib iuran; kosong = dihitung sejak Januari. */
+  mulai?: YearMonth;
 };
 export type PaymentRow = { memberId: number; year: number; month: number; amount: number };
 export type ExpenseRow = { expenseDate: string; amount: number };
@@ -40,11 +42,27 @@ export function shortAmount(value: number): string {
   return String(value);
 }
 
-/** Jumlah bulan yang belum dibayar dari Januari sampai bulan berjalan pada tahun itu. */
-export function countArrears(paid: boolean[], year: number, now: YearMonth): number {
+/**
+ * Bulan mulai wajib iuran: yang lebih awal antara bulan iuran pertama yang tercatat
+ * dan bulan anggota dimasukkan ke aplikasi (WIB).
+ */
+export function memberStart(createdAt: Date, firstPaid: YearMonth | null): YearMonth {
+  const added = jakartaYearMonth(createdAt);
+  if (!firstPaid) return added;
+  return firstPaid.year * 12 + firstPaid.month < added.year * 12 + added.month ? firstPaid : added;
+}
+
+/** Bulan pertama yang dihitung pada tahun itu (13 = belum menjadi anggota sepanjang tahun). */
+export function firstDueMonth(year: number, start?: YearMonth): number {
+  if (!start || year > start.year) return 1;
+  return year < start.year ? 13 : start.month;
+}
+
+/** Jumlah bulan yang belum dibayar dari bulan mulai iuran sampai bulan berjalan pada tahun itu. */
+export function countArrears(paid: boolean[], year: number, now: YearMonth, start?: YearMonth): number {
   const upTo = year < now.year ? 12 : year > now.year ? 0 : now.month;
   let count = 0;
-  for (let m = 1; m <= upTo; m += 1) if (!paid[m - 1]) count += 1;
+  for (let m = firstDueMonth(year, start); m <= upTo; m += 1) if (!paid[m - 1]) count += 1;
   return count;
 }
 
@@ -75,7 +93,7 @@ export function buildMatrix(
       const months = byMember.get(m.id) ?? (Array(12).fill(null) as (number | null)[]);
       const total = months.reduce<number>((sum, v) => sum + (v ?? 0), 0);
       const paidCount = months.filter((v) => v !== null).length;
-      const arrears = m.isActive ? countArrears(months.map((v) => v !== null), year, now) : 0;
+      const arrears = m.isActive ? countArrears(months.map((v) => v !== null), year, now, m.mulai) : 0;
       return { ...m, months, total, paidCount, arrears };
     });
 }

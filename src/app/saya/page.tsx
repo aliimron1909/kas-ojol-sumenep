@@ -4,7 +4,7 @@ import AppShell from "../../components/AppShell";
 import ReceiptPdfButtons from "../../components/ReceiptPdfButtons";
 import { getSession } from "../../lib/auth";
 import { formatRupiah } from "../../lib/format";
-import { MONTH_NAMES, MONTH_SHORT, PLATFORM_LABEL, countArrears, jakartaYearMonth } from "../../lib/kas";
+import { MONTH_NAMES, MONTH_SHORT, PLATFORM_LABEL, countArrears, firstDueMonth, jakartaYearMonth } from "../../lib/kas";
 import { memberPaymentLink, myPaymentRows } from "../../lib/member-view";
 import { loadAnnouncement, loadLinkedMemberId, loadMember, loadMemberChangeRequests, loadMemberPayments, loadMemberProofs, loadMonthlyAmount } from "../../lib/queries";
 import NotifyToggle from "../../components/NotifyToggle";
@@ -45,7 +45,7 @@ export default async function SayaPage() {
   ]);
   const waiting = requests.find((r) => r.status === "pending");
   const paidFlags = Array.from({ length: 12 }, (_, i) => payments.some((p) => p.month === i + 1));
-  const arrears = member.isActive ? countArrears(paidFlags, now.year, now) : 0;
+  const arrears = member.isActive ? countArrears(paidFlags, now.year, now, member.mulai) : 0;
   const owed = arrears * monthlyAmount;
   const rows = myPaymentRows(payments.map((p) => ({ trxCode: baseTrxCode(p.trxCode), paidAt: p.paidAt, amount: p.amount, month: p.month })), now.year);
 
@@ -73,7 +73,7 @@ export default async function SayaPage() {
         </section>
 
         {member.isActive ? (
-          <ProofForm unpaidMonths={paidFlags.map((p, i) => (p ? 0 : i + 1)).filter((m) => m > 0)} year={now.year} />
+          <ProofForm unpaidMonths={paidFlags.map((p, i) => (p ? 0 : i + 1)).filter((m) => m >= firstDueMonth(now.year, member.mulai))} year={now.year} />
         ) : null}
         {proofs.length > 0 ? (
           <section className="card flex flex-col gap-2 p-4 text-sm">

@@ -66,7 +66,7 @@ import {
   buildMatrix,
   computeDashboard,
   computeTrend,
-  countArrears,
+  countArrears, firstDueMonth, memberStart,
   filterMatrix,
   jakartaYearMonth,
   nextNomorUrut,
@@ -269,6 +269,19 @@ async function main() {
     assert.equal(countArrears(paid, 2026, kasNow), 1);
     assert.equal(countArrears(paid, 2025, kasNow), 10);
     assert.equal(countArrears(paid, 2027, kasNow), 0);
+  });
+
+  await check("tunggakan dihitung sejak bulan bergabung", () => {
+    const added = new Date(Date.UTC(2026, 11, 5));
+    assert.deepEqual(memberStart(added, null), { year: 2026, month: 12 });
+    assert.deepEqual(memberStart(added, { year: 2026, month: 4 }), { year: 2026, month: 4 });
+    const none = Array(12).fill(false) as boolean[];
+    const now = { year: 2026, month: 12 };
+    assert.equal(countArrears(none, 2026, now, { year: 2026, month: 12 }), 1);
+    assert.equal(countArrears(none, 2026, now, { year: 2026, month: 4 }), 9);
+    assert.equal(countArrears(none, 2025, now, { year: 2026, month: 4 }), 0);
+    assert.equal(countArrears(none, 2027, { year: 2027, month: 2 }, { year: 2026, month: 4 }), 2);
+    assert.equal(firstDueMonth(2025, { year: 2026, month: 4 }), 13);
   });
 
   await check("buildMatrix: bulan, total, tunggakan per anggota", () => {

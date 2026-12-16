@@ -33,7 +33,7 @@ export default async function ReceiptPage({
   const yearPayments = await loadMemberPayments(memberId, year);
   const now = jakartaYearMonth(new Date());
   const paidFlags = Array.from({ length: 12 }, (_, i) => yearPayments.some((p) => p.month === i + 1));
-  const arrears = member.isActive ? countArrears(paidFlags, year, now) : 0;
+  const arrears = member.isActive ? countArrears(paidFlags, year, now, member.mulai) : 0;
 
   const text = buildReceiptText({
     trxCode: trx,

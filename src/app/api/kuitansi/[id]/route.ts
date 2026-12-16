@@ -26,7 +26,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const year = own[0].year;
   const yearPayments = await loadMemberPayments(memberId, year);
   const paidFlags = Array.from({ length: 12 }, (_, i) => yearPayments.some((p) => p.month === i + 1));
-  const arrears = member.isActive ? countArrears(paidFlags, year, jakartaYearMonth(new Date())) : 0;
+  const arrears = member.isActive ? countArrears(paidFlags, year, jakartaYearMonth(new Date()), member.mulai) : 0;
 
   const pdf = await buildReceiptPdf({
     trxCode: trx,
