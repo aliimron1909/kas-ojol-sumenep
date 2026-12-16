@@ -31,6 +31,7 @@ import { parseProofMonths, proofTotal, validateProofDataUrl, validateProofMonths
 import { buildLedger as buildLedgerForRecap, filterLedger as filterLedgerForRecap, normalizeQuery, parseDateParam } from "../src/lib/ledger";
 import { MAX_MONTHLY_AMOUNT, parseMonthlyAmount, validateMonthlyAmountInput } from "../src/lib/monthly-amount";
 import { buildYearlyRecap } from "../src/lib/yearly-recap";
+import { apkFileName, isApkAsset } from "../src/lib/changelog";
 import { signToken, verifyToken } from "../src/lib/session-token";
 import { ForbiddenError, assertCanMutate, canImport, canMutate, canPostAnnouncement, canReviewChangeRequests, errorToResponse, guardMutation } from "../src/lib/permissions";
 import {
@@ -1034,6 +1035,17 @@ async function main() {
     assert.ok(readFileSync("src/app/nominal-actions.ts", "utf8").includes("requireBendahara"));
     assert.ok(readFileSync("src/app/rekap/page.tsx", "utf8").includes("getStaffSession()"));
     assert.ok(readFileSync("src/app/page.tsx", "utf8").includes("Perlu tindakan"));
+  });
+
+  await check("nama APK memuat versi dan pembaruan masih mengenali nama lama", () => {
+    assert.equal(apkFileName("1.3.2"), "kas-ojol-sumenep-v1.3.2.apk");
+    assert.equal(isApkAsset("kas-ojol-sumenep-v1.3.2.apk"), true);
+    assert.equal(isApkAsset("kas-ojol-sumenep-1.3.2.apk"), true);
+    assert.equal(isApkAsset("kas-ojol-sumenep.apk"), true);
+    assert.equal(isApkAsset("lain.apk"), false);
+    assert.equal(isApkAsset("kas-ojol-sumenep-v1.3.2.apk.zip"), false);
+    const flow = readFileSync(".github/workflows/native.yml", "utf8");
+    assert.ok(flow.includes('"kas-ojol-sumenep-v${APP_VERSION}.apk"'));
   });
 
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";

@@ -1,6 +1,15 @@
 export const GITHUB_REPO = "aliimron1909/kas-ojol-sumenep";
 export const APK_NAME = "kas-ojol-sumenep.apk";
 
+/** Nama berkas APK di Releases: kas-ojol-sumenep-v1.3.2.apk (rilis lama: kas-ojol-sumenep.apk). */
+export function isApkAsset(name: string): boolean {
+  return /^kas-ojol-sumenep(-v?\d+(\.\d+)*)?\.apk$/.test(name);
+}
+
+export function apkFileName(version: string): string {
+  return `kas-ojol-sumenep-v${version}.apk`;
+}
+
 export type ChangeKind = "feat" | "fix" | "chore";
 export const KIND_LABEL: Record<ChangeKind, string> = { feat: "Baru", fix: "Perbaikan", chore: "Lainnya" };
 

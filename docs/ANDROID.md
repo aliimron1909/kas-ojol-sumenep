@@ -23,7 +23,7 @@ Bawaan: `https://kasojolsumenep.my.id`. Untuk mengganti tanpa mengubah kode, bua
 
 ## Membangun
 - Tiap push dibangun untuk memastikan lolos kompilasi.
-- Push ke `main` (merge PR) otomatis terbit di **Releases** (`kas-ojol-sumenep.apk`) bila kunci sudah diisi.
+- Push ke `main` (merge PR) otomatis terbit di **Releases** (`kas-ojol-sumenep-v<versi>.apk`, mis. `kas-ojol-sumenep-v1.3.2.apk`) bila kunci sudah diisi.
 - Manual: **Actions → Build APK Native → Run workflow**.
 
 Unduh APK dari Releases di HP lalu pasang (izinkan "pasang dari sumber ini"). `versionCode`
