@@ -2,37 +2,48 @@ import { MONTHLY_AMOUNT_KEY, parseMonthlyAmount } from "./monthly-amount";
 import { ANNOUNCEMENT_KEY, parseAnnouncement, type Announcement } from "./announcement";
 import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
-import type { ExpenseRow, MemberRow, PaymentRow } from "./kas";
+import { memberStart, type ExpenseRow, type MemberRow, type PaymentRow, type YearMonth } from "./kas";
 import type { LedgerExpense, LedgerPayment } from "./ledger";
 
-export async function loadMembers(): Promise<MemberRow[]> {
-  return getDb()
+const memberColumns = {
+  id: schema.members.id,
+  nomorUrut: schema.members.nomorUrut,
+  nama: schema.members.nama,
+  whatsappNumber: schema.members.whatsappNumber,
+  platform: schema.members.platform,
+  isActive: schema.members.isActive,
+  createdAt: schema.members.createdAt,
+};
+
+/** Bulan iuran paling awal per anggota (semua tahun). */
+async function loadFirstPaid(memberId?: number): Promise<Map<number, YearMonth>> {
+  const rows = await getDb()
     .select({
-      id: schema.members.id,
-      nomorUrut: schema.members.nomorUrut,
-      nama: schema.members.nama,
-      whatsappNumber: schema.members.whatsappNumber,
-      platform: schema.members.platform,
-      isActive: schema.members.isActive,
+      memberId: schema.monthlyPayments.memberId,
+      first: sql<number>`min(${schema.monthlyPayments.year} * 12 + ${schema.monthlyPayments.month} - 1)::int`,
     })
-    .from(schema.members)
-    .orderBy(asc(schema.members.nomorUrut));
+    .from(schema.monthlyPayments)
+    .where(memberId === undefined ? undefined : eq(schema.monthlyPayments.memberId, memberId))
+    .groupBy(schema.monthlyPayments.memberId);
+  return new Map(rows.map((r) => [r.memberId, { year: Math.floor(Number(r.first) / 12), month: (Number(r.first) % 12) + 1 }]));
+}
+
+export async function loadMembers(): Promise<MemberRow[]> {
+  const [rows, firstPaid] = await Promise.all([
+    getDb().select(memberColumns).from(schema.members).orderBy(asc(schema.members.nomorUrut)),
+    loadFirstPaid(),
+  ]);
+  return rows.map(({ createdAt, ...m }) => ({ ...m, mulai: memberStart(createdAt, firstPaid.get(m.id) ?? null) }));
 }
 
 export async function loadMember(id: number): Promise<MemberRow | null> {
-  const rows = await getDb()
-    .select({
-      id: schema.members.id,
-      nomorUrut: schema.members.nomorUrut,
-      nama: schema.members.nama,
-      whatsappNumber: schema.members.whatsappNumber,
-      platform: schema.members.platform,
-      isActive: schema.members.isActive,
-    })
-    .from(schema.members)
-    .where(eq(schema.members.id, id))
-    .limit(1);
-  return rows[0] ?? null;
+  const [rows, firstPaid] = await Promise.all([
+    getDb().select(memberColumns).from(schema.members).where(eq(schema.members.id, id)).limit(1),
+    loadFirstPaid(id),
+  ]);
+  if (!rows[0]) return null;
+  const { createdAt, ...m } = rows[0];
+  return { ...m, mulai: memberStart(createdAt, firstPaid.get(m.id) ?? null) };
 }
 
 export async function loadPayments(year: number): Promise<PaymentRow[]> {

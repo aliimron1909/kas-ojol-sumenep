@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../../components/AppShell";
 import { getStaffSession } from "../../../../lib/auth";
 import { formatRupiah } from "../../../../lib/format";
-import { MONTH_NAMES, PLATFORM_LABEL, jakartaYearMonth } from "../../../../lib/kas";
+import { MONTH_NAMES, PLATFORM_LABEL, firstDueMonth, jakartaYearMonth } from "../../../../lib/kas";
 import { wibDateString } from "../../../../lib/ledger";
 import { canMutate } from "../../../../lib/permissions";
 import { loadMember, loadMemberPayments, loadMonthlyAmount } from "../../../../lib/queries";
@@ -66,6 +66,7 @@ export default async function PaymentPage({
             defaultMonth={defaultMonth}
             defaultAmount={monthlyAmount}
             today={wibDateString(new Date())}
+            firstMonth={firstDueMonth(year, member.mulai)}
           />
         ) : (
           <p className="card p-4 text-sm">Anggota nonaktif. Aktifkan lebih dulu lewat menu Ubah untuk mencatat iuran.</p>

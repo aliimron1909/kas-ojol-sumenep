@@ -14,6 +14,7 @@ export default function PaymentForm({
   defaultMonth,
   defaultAmount,
   today,
+  firstMonth,
 }: {
   memberId: number;
   year: number;
@@ -21,14 +22,15 @@ export default function PaymentForm({
   defaultMonth: number | null;
   defaultAmount: number;
   today: string;
+  firstMonth: number;
 }) {
   const [state, action, pending] = useActionState(recordPaymentAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
-  const unpaid = MONTH_SHORT.filter((_, i) => paid[i + 1] === undefined).length;
+  const unpaid = MONTH_SHORT.filter((_, i) => i + 1 >= firstMonth && paid[i + 1] === undefined).length;
 
   function selectAllUnpaid() {
     formRef.current?.querySelectorAll<HTMLInputElement>('input[name="bulan"]').forEach((el) => {
-      el.checked = true;
+      if (Number(el.value) >= firstMonth) el.checked = true;
     });
   }
 
@@ -44,6 +46,9 @@ export default function PaymentForm({
             Bayar di muka: pilih semua bulan yang belum lunas ({unpaid} bulan)
           </button>
         ) : null}
+        {firstMonth > 1 ? (
+          <p className="mb-2 text-xs opacity-70">Bulan bertanda &quot;-&quot; sebelum anggota bergabung, tidak ditagih.</p>
+        ) : null}
         <div className="grid grid-cols-4 gap-2">
           {MONTH_SHORT.map((label, i) => {
             const month = i + 1;
@@ -57,7 +62,7 @@ export default function PaymentForm({
               <label key={label} className="month-chip cursor-pointer py-2 has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--ok-bg)]">
                 <input type="checkbox" name="bulan" value={month} defaultChecked={month === defaultMonth} className="sr-only" />
                 <span className="text-[10px] opacity-70">{label}</span>
-                <span className="text-xs font-semibold">Pilih</span>
+                <span className="text-xs font-semibold">{month < firstMonth ? "-" : "Pilih"}</span>
               </label>
             );
           })}

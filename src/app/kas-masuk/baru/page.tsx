@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "../../../components/AppShell";
 import { getStaffSession } from "../../../lib/auth";
-import { PLATFORM_LABEL, jakartaYearMonth } from "../../../lib/kas";
+import { PLATFORM_LABEL, firstDueMonth, jakartaYearMonth } from "../../../lib/kas";
 import { wibDateString } from "../../../lib/ledger";
 import { canMutate } from "../../../lib/permissions";
 import { loadMember, loadMemberPayments, loadMembers, loadMonthlyAmount } from "../../../lib/queries";
@@ -81,6 +81,7 @@ export default async function NewIncomePage({
             defaultMonth={defaultMonth}
             defaultAmount={monthlyAmount}
             today={wibDateString(new Date())}
+            firstMonth={firstDueMonth(year, member.mulai)}
           />
         ) : (
           <p className="card p-4 text-sm">Anggota nonaktif. Aktifkan lebih dulu lewat menu Ubah di tab Anggota.</p>
