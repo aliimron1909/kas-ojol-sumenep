@@ -170,12 +170,14 @@ jobs:
             --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
             --out "$GITHUB_WORKSPACE/kas-ojol-sumenep.apk" "$GITHUB_WORKSPACE/aligned.apk"
           "$BUILD_TOOLS/apksigner" verify --print-certs "$GITHUB_WORKSPACE/kas-ojol-sumenep.apk" | head -n 3
+          # Nama berkas memuat versi, mis. kas-ojol-sumenep-v1.3.2.apk
+          cp "$GITHUB_WORKSPACE/kas-ojol-sumenep.apk" "$GITHUB_WORKSPACE/kas-ojol-sumenep-v${APP_VERSION}.apk"
 
       - name: Unggah hasil
         uses: actions/upload-artifact@v4
         with:
           name: kas-ojol-sumenep-apk
-          path: kas-ojol-sumenep.apk
+          path: kas-ojol-sumenep-v*.apk
           retention-days: 30
 
       - name: Terbitkan ke Releases
@@ -187,7 +189,7 @@ jobs:
           FIXED="Aplikasi Android Kas Ojol Sumenep. Pasang di atas versi lama; data tetap ada karena disimpan di server."
           CHANGES="$(printf '%s' "$COMMIT_MESSAGE" | grep -v -i -E '^(co-authored-by|claude-session|🤖|https?://)' || true)"
           if [ -n "$CHANGES" ]; then NOTES="$CHANGES"$'\n\n---\n'"$FIXED"; else NOTES="$FIXED"; fi
-          gh release create "native-v${APP_VERSION}-${GITHUB_RUN_NUMBER}" kas-ojol-sumenep.apk \
+          gh release create "native-v${APP_VERSION}-${GITHUB_RUN_NUMBER}" "kas-ojol-sumenep-v${APP_VERSION}.apk" \
             --title "Kas Ojol Sumenep v${APP_VERSION} (#${GITHUB_RUN_NUMBER})" \
             --latest \
             --notes "$NOTES"
