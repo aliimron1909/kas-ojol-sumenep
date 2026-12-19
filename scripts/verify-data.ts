@@ -1048,6 +1048,13 @@ async function main() {
     assert.ok(flow.includes('"kas-ojol-sumenep-v${APP_VERSION}.apk"'));
   });
 
+  await check("tampilan desktop: menu samping, tampilan HP tetap", () => {
+    const shell = readFileSync("src/components/AppShell.tsx", "utf8");
+    assert.ok(shell.includes("lg:pl-72") && shell.includes("lg:flex-col") && shell.includes("lg:inset-y-0"));
+    assert.ok(shell.includes("grid-cols-5") && shell.includes("pb-[calc(7rem+var(--sab))]"));
+    assert.ok(readFileSync("src/app/globals.css", "utf8").includes("@media (min-width: 1024px)"));
+  });
+
   const secret = "rahasia-uji-yang-panjangnya-lebih-dari-32-karakter";
   const user = { uid: 1, username: "bendahara_sumenep", name: "Bendahara", role: "bendahara" as const };
 
